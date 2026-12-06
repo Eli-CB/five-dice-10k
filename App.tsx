@@ -7,6 +7,7 @@ import { Die } from './src/components/Die';
 import {
   canBank,
   canRoll,
+  DICE_COUNT,
   diceToRoll,
   GameState,
   initialState,
@@ -146,7 +147,7 @@ export function Game() {
 
       <View style={styles.table}>
         {state.dice.length === 0 ? (
-          <Text style={styles.placeholder}>🎲</Text>
+          Array.from({ length: DICE_COUNT }, (_, i) => <View key={i} style={styles.blankDie} />)
         ) : (
           state.dice.map((die, i) => (
             <Die
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 16,
   },
-  placeholder: { fontSize: 44 },
+  blankDie: { width: 58, height: 58, borderRadius: 12, backgroundColor: '#fdfaf3', opacity: 0.15 },
   status: { color: '#fdfaf3', fontSize: 16, textAlign: 'center', minHeight: 44 },
   status_start: {},
   status_rolling: {},
