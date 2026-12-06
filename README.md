@@ -1,36 +1,55 @@
-# Five Dice 10,000 
-[Demo Link](https://five-dice-10k.vercel.app/ "Five Dice 10,000 Demo")
+# Five Dice 10,000
 
-A game with similar rules to [Farkle](https://en.wikipedia.org/wiki/Farkle "Farkle Wikipedia")
- or [Dice 10,000](https://en.wikipedia.org/wiki/Dice_10000 "Dice 10,000 Wikipedia"), only played with 5 dice and a steal roll rule. Players are given the chance to add on to a roll that the last player passed on (not supported in single player mode). A more detailed rules list can be found under *Rules and Scoring* below.
+A single-player dice game similar to [Farkle](https://en.wikipedia.org/wiki/Farkle) or [Dice 10,000](https://en.wikipedia.org/wiki/Dice_10000), played with 5 dice.
 
-## Running the Application
+Built with [Expo](https://expo.dev) (React Native + TypeScript), so the same code runs on the web, iOS and Android.
 
-In order to run the application locally, please follow the following instructions:
+## Development
 
-1. `git clone` the repository
-2. `cd` into the `five-dice-10k` directory
-3. run `npm install`
-4. run `npm start`
-5. wait for your browser to open or nagivate to `localhost:3000`
+Requires Node 20 or newer.
 
-### List of Known Bugs:
-- No ability to roll less than 5 dice
-- Turn score not updated with rolls 
-- Finishing over 10,000 does not keep score properly
+```sh
+npm install
+npm run web       # browser at http://localhost:8081
+npm start         # Expo dev server; scan the QR code with Expo Go for iOS/Android
+```
 
-# Rules and Scoring
-### Single Player Rules:
-Try to reach **exactly 10,000 points** in as **few turns as possible**.
-As long as you keep scoring over 0 after any number of dice are rolled, you may continue your turn. If all five dice are used to score points, you may roll all five again.
-Add points to your total by finishing your turn, done by pressing the end turn button. Rolling a 0 will automatically end your turn and re-roll for you.
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Jest unit tests (scoring, game engine, UI) |
+| `npm run lint` | ESLint (`eslint-config-expo`) |
+| `npm run typecheck` | TypeScript |
+| `npm run build:web` | Static web build in `dist/` (used by Vercel via `vercel.json`) |
 
-### Scoring:
-- 1's and 5's are worth 100 and 50 respectively.
-- Any three-of-a-kind is worth 100 multiplied by the number (ie. three 6's is worth 600).
-- Any four-of-a-kind is worth double the three-of-a-kind, and so on for five-of-a-kind.
-- A full house (three-of-a-kind plus a pair) is worth the three-of-a-kind value plus the pair's number times 100.
-- A small straight comprising 4 dice is worth 250, a large straight comprising all 5 is worth 500
+Native store builds use [EAS Build](https://docs.expo.dev/build/introduction/) (`npx eas-cli@latest build`).
 
-This roll:
-**1 - 3 - 2 - 2 - 2** would be worth 300 points. Three-of-a-kind 2's is 200 plus the 1 worth 100 makes 300. In this case the 3 is not worth any points.
+## Project layout
+
+- `App.tsx`: game screen
+- `src/components/Die.tsx`: tappable die
+- `src/game/scoring.ts`: pure scoring rules
+- `src/game/engine.ts`: game state reducer (roll, select, bank, farkle, bust, win)
+
+## Rules
+
+Reach **exactly 10,000 points** in as **few turns as possible**.
+
+- Each roll, set aside at least one scoring die, then roll the remaining dice or bank your turn score.
+- Every die you set aside must score.
+- A roll with no scoring dice is a **farkle**: the turn ends and its points are lost.
+- If all five dice have scored (**hot dice**), you may roll all five again.
+- Banking a turn that takes you past 10,000 is a **bust**: the turn's points are lost.
+
+### Scoring
+
+| Combination | Points |
+| --- | --- |
+| Single 1 / single 5 | 100 / 50 |
+| Three of a kind | face × 100 (three 1s = 1,000) |
+| Four of a kind | 2 × three of a kind |
+| Five of a kind | 4 × three of a kind |
+| Full house (three of a kind + pair) | three of a kind + pair face × 100 |
+| Small straight (4 in a row) | 250 |
+| Large straight (5 in a row) | 500 |
+
+Example: **1 - 3 - 2 - 2 - 2** is worth 300 (three 2s = 200, plus the 1 = 100; the 3 does not score).
