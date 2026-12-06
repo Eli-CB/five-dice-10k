@@ -139,8 +139,10 @@ export function Game() {
       </View>
       <View
         style={styles.progressTrack}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: TARGET_SCORE, now: state.totalScore }}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={TARGET_SCORE}
+        aria-valuenow={state.totalScore}
       >
         <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
       </View>
@@ -172,7 +174,7 @@ export function Game() {
             <Button
               label={`Roll ${diceToRoll(state)} ${diceToRoll(state) === 1 ? 'die' : 'dice'}`}
               disabled={!canRoll(state)}
-              onPress={() => dispatch({ type: 'roll', values: randomValues() })}
+              onPress={() => dispatch({ type: 'roll', values: randomValues(diceToRoll(state)) })}
             />
             <Button
               label={canBank(state) ? `Bank ${fmt(turnTotal)}` : 'Bank'}
