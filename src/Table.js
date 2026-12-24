@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { botAction } from "./bot";
 import { DieFace } from "./Die";
 import {
   canBank,
@@ -18,12 +19,32 @@ import { DICE_COUNT, TARGET } from "./rules";
 const fmt = (n) => n.toLocaleString("en-US");
 const diceWord = (n) => `${n} ${n === 1 ? "die" : "dice"}`;
 
+// How long a bot's step stays on screen, in milliseconds.
+const BOT_PACE = { ready: 1100, choose: 1100, picked: 1300, bust: 1700 };
+const BOT_FAST = 150;
+
 // `turns` counts finished turns, so add the one still being played.
 const turnNumber = ({ phase, players }) =>
   players[0].turns + (phase === "ready" || phase === "choose" ? 1 : 0);
 
+function botMessage(state) {
+  if (state.phase === "ready") {
+    return canSteal(state) && botAction(state).type === "steal"
+      ? `Stealing ${fmt(state.offer.points)}...`
+      : "Rolling five fresh dice...";
+  }
+  if (!pickIsLegal(state)) return "Thinking...";
+  const points = state.turnPoints + pickedPoints(state);
+  return botAction(state).type === "bank"
+    ? `Banking ${fmt(points)}.`
+    : `Has ${fmt(points)}. Rolling ${diceWord(nextRollCount(state))}.`;
+}
+
 function message(state, best) {
-  const { name, total, turns } = currentPlayer(state);
+  const { name, bot, total, turns } = currentPlayer(state);
+  if (bot && (state.phase === "ready" || state.phase === "choose")) {
+    return botMessage(state);
+  }
   const solo = state.players.length === 1;
   switch (state.phase) {
     case "won":
@@ -75,9 +96,11 @@ const Players = ({ state }) => (
   </ol>
 );
 
-export const Table = ({ state, best, dispatch, onRules }) => {
+export const Table = ({ state, best, dispatch, onRules, paused }) => {
   const [leaving, setLeaving] = useState(false);
+  const [fast, setFast] = useState(false);
   const { phase } = state;
+  const botTurn = currentPlayer(state).bot && phase !== "won";
   const usable = phase === "choose" ? usableDice(state) : new Set();
   const picked = phase === "choose" ? pickedPoints(state) : 0;
   const turnPoints = state.turnPoints + (pickIsLegal(state) ? picked : 0);
@@ -87,6 +110,22 @@ export const Table = ({ state, best, dispatch, onRules }) => {
   const roll = () => dispatch({ type: "roll", values: rollValues(DICE_COUNT) });
   const steal = () =>
     dispatch({ type: "steal", values: rollValues(DICE_COUNT) });
+
+  // Bots play one step at a time, and wait while a dialog is open.
+  useEffect(() => {
+    if (!botTurn || paused || leaving) return undefined;
+    const step = phase === "choose" && pickIsLegal(state) ? "picked" : phase;
+    const timer = setTimeout(
+      () => dispatch({ ...botAction(state), values: rollValues(DICE_COUNT) }),
+      fast ? BOT_FAST : BOT_PACE[step]
+    );
+    return () => clearTimeout(timer);
+  }, [state, phase, botTurn, paused, leaving, fast, dispatch]);
+
+  // Back to normal pace once a person has had their turn.
+  useEffect(() => {
+    if (!botTurn) setFast(false);
+  }, [botTurn]);
 
   return (
     <div className="game">
@@ -125,7 +164,7 @@ export const Table = ({ state, best, dispatch, onRules }) => {
                   }`}
                   aria-label={`${d.value}`}
                   aria-pressed={d.picked}
-                  disabled={!usable.has(i)}
+                  disabled={botTurn || !usable.has(i)}
                   onClick={() => dispatch({ type: "toggle", index: i })}
                 >
                   <DieFace value={d.value} />
@@ -159,7 +198,17 @@ export const Table = ({ state, best, dispatch, onRules }) => {
           </span>
         </p>
 
-        {phase === "choose" && (
+        {botTurn && (
+          <button
+            className="link best"
+            disabled={fast}
+            onClick={() => setFast(true)}
+          >
+            {fast ? "Speeding up" : "Speed up"}
+          </button>
+        )}
+
+        {phase === "choose" && !botTurn && (
           <>
             <button
               className="link best"
@@ -186,7 +235,7 @@ export const Table = ({ state, best, dispatch, onRules }) => {
           </>
         )}
 
-        {phase === "ready" && (
+        {phase === "ready" && !botTurn && (
           <div className="actions">
             {canSteal(state) && (
               <button className="bank" onClick={steal}>
@@ -199,7 +248,7 @@ export const Table = ({ state, best, dispatch, onRules }) => {
           </div>
         )}
 
-        {phase === "bust" && (
+        {phase === "bust" && !botTurn && (
           <div className="actions">
             <button className="main" onClick={() => dispatch({ type: "next" })}>
               {solo ? "Next turn" : "Next player"}
@@ -214,7 +263,7 @@ export const Table = ({ state, best, dispatch, onRules }) => {
               onClick={() =>
                 dispatch({
                   type: "new",
-                  names: state.players.map((p) => p.name),
+                  players: state.players,
                 })
               }
             >

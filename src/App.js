@@ -36,11 +36,12 @@ const App = () => {
           best={newBest}
           dispatch={dispatch}
           onRules={openRules}
+          paused={rulesOpen}
         />
       ) : (
         <Setup
           best={best}
-          onStart={(names) => dispatch({ type: "new", names })}
+          onStart={(players) => dispatch({ type: "new", players })}
           onRules={openRules}
         />
       )}

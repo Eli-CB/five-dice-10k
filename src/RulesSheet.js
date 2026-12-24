@@ -45,6 +45,9 @@ export const RulesSheet = ({ onClose }) => {
             last player banked and roll the dice they left. They keep their
             points.
           </li>
+          <li>
+            Bots roll the same fair dice as you and follow the same rules.
+          </li>
         </ul>
         <h2>What scores</h2>
         <dl>

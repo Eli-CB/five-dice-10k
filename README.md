@@ -2,7 +2,7 @@
 [Demo Link](https://five-dice-10k.vercel.app/ "Five Dice 10,000 Demo")
 
 A game with similar rules to [Farkle](https://en.wikipedia.org/wiki/Farkle "Farkle Wikipedia")
- or [Dice 10,000](https://en.wikipedia.org/wiki/Dice_10000 "Dice 10,000 Wikipedia"), only played with 5 dice and a steal roll rule. Play solo, or pass one phone around with up to 4 players. The game in progress and your best solo result are saved in the browser. A more detailed rules list can be found under *Rules and Scoring* below.
+ or [Dice 10,000](https://en.wikipedia.org/wiki/Dice_10000 "Dice 10,000 Wikipedia"), only played with 5 dice and a steal roll rule. Play solo, or with up to 4 players: each opponent can be a bot or a person sharing the same phone. The game in progress and your best solo result are saved in the browser. A more detailed rules list can be found under *Rules and Scoring* below.
 
 ## Running the Application
 
@@ -29,6 +29,9 @@ Reach **exactly 10,000 points**. Dice that would take you past 10,000 can't be s
 When a player banks, the next player can steal the roll: they start their turn with the points that were just banked and roll the dice that were left over. The player who banked keeps their points. If the steal busts, the stealing player gains nothing. The alternative is to start fresh with five dice.
 
 A steal is not offered after a bust, or when it would leave the next player no room to score below 10,000.
+
+### Bots:
+Bots follow the same rules and roll the same fair dice as everyone else. Before each decision, a bot works out the average result of every option (which dice to set aside, bank or roll, steal or start fresh) and takes the best one. The logic is in `src/bot.js`.
 
 ### Scoring:
 - 1's and 5's are worth 100 and 50 respectively.

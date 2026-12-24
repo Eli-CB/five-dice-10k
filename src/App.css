@@ -115,6 +115,7 @@ input:focus-visible,
 }
 
 .setup {
+  padding-bottom: 0;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -150,6 +151,37 @@ input:focus-visible,
 .p3 { left: 71%; top: 16%; transform: rotate(-7deg); }
 .p4 { left: 17%; top: 54%; transform: rotate(18deg); }
 .p5 { left: 55%; top: 55%; transform: rotate(-20deg); }
+
+/* With opponents to set up, the artwork makes room for them. */
+.compact .intro {
+  display: none;
+}
+
+.compact .poster {
+  flex: 0 0 auto;
+  min-height: 0;
+  height: min(19vw, 104px);
+  margin-bottom: 10px;
+}
+
+.compact .posterDie {
+  top: 14%;
+  width: 15%;
+  max-width: 78px;
+}
+
+.compact .p2 { left: 22%; }
+.compact .p3 { left: 42%; }
+.compact .p4 { left: 62%; }
+.compact .p5 { left: 82%; }
+
+.compact h1 {
+  font-size: clamp(30px, 9vw, 52px);
+}
+
+.compact .names {
+  margin-bottom: auto;
+}
 
 fieldset {
   margin: 0 0 14px;
@@ -197,12 +229,25 @@ legend {
 
 .names {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 18px;
 }
 
-.names input {
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.row > input {
+  flex: 1;
+}
+
+.kind {
+  flex: 0 0 164px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.names .row > input {
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
@@ -397,9 +442,30 @@ header {
   font-size: 15px;
 }
 
+/* As tall as its fullest state, so the dice never shift between turns. */
 footer {
   display: flex;
   flex-direction: column;
+  min-height: 166px;
+}
+
+footer .actions {
+  margin-top: auto;
+}
+
+.link:disabled {
+  color: var(--cream);
+  text-decoration: none;
+  cursor: default;
+}
+
+/* Keeps Start in reach when four players make the form taller than a phone. */
+.setup .actions {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--red);
 }
 
 .message {

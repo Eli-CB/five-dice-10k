@@ -10,6 +10,7 @@ import {
 } from "./game";
 import { TARGET } from "./rules";
 
+const people = (...names) => names.map((name) => ({ name }));
 const play = (state, ...actions) => actions.reduce(reducer, state);
 const roll = (...values) => ({ type: "roll", values });
 const steal = (...values) => ({ type: "steal", values });
@@ -18,13 +19,13 @@ const bank = { type: "bank" };
 const next = { type: "next" };
 
 const withTotals = (...totals) => {
-  const game = newGame(totals.map((_, i) => `P${i + 1}`));
+  const game = newGame(totals.map((_, i) => ({ name: `P${i + 1}` })));
   game.players.forEach((p, i) => (p.total = totals[i]));
   return game;
 };
 
 test("rolls only the dice that were not set aside, and adds up the turn", () => {
-  let s = play(newGame(["A"]), roll(1, 2, 3, 3, 6), pick(0));
+  let s = play(newGame(people("A")), roll(1, 2, 3, 3, 6), pick(0));
   expect(nextRollCount(s)).toBe(4);
   s = play(s, roll(5, 2, 2, 3, 6));
   expect(s.table.map((d) => d.value)).toEqual([5, 2, 2, 3]);
@@ -36,7 +37,7 @@ test("rolls only the dice that were not set aside, and adds up the turn", () => 
 });
 
 test("needs a scoring pick before rolling again or banking", () => {
-  const s = play(newGame(["A"]), roll(1, 2, 2, 2, 6));
+  const s = play(newGame(people("A")), roll(1, 2, 2, 2, 6));
   expect(canRoll(s)).toBe(false);
   expect(canBank(s)).toBe(false);
   expect(reducer(s, bank)).toBe(s);
@@ -46,13 +47,13 @@ test("needs a scoring pick before rolling again or banking", () => {
 });
 
 test("dice that cannot score cannot be picked", () => {
-  const s = play(newGame(["A"]), roll(1, 2, 2, 2, 6));
+  const s = play(newGame(people("A")), roll(1, 2, 2, 2, 6));
   expect([...usableDice(s)].sort()).toEqual([0, 1, 2, 3]);
   expect(reducer(s, pick(4))).toBe(s);
 });
 
 test("a roll worth nothing busts, loses the turn and passes on", () => {
-  let s = play(newGame(["A", "B"]), roll(1, 2, 3, 3, 6), pick(0));
+  let s = play(newGame(people("A", "B")), roll(1, 2, 3, 3, 6), pick(0));
   s = play(s, roll(2, 3, 4, 6));
   expect(s.phase).toBe("bust");
   expect(s.lost).toBe(100);
@@ -63,7 +64,7 @@ test("a roll worth nothing busts, loses the turn and passes on", () => {
 });
 
 test("scoring with all five dice gives five fresh dice", () => {
-  let s = play(newGame(["A"]), roll(1, 2, 3, 4, 5), { type: "pickBest" });
+  let s = play(newGame(people("A")), roll(1, 2, 3, 4, 5), { type: "pickBest" });
   expect(nextRollCount(s)).toBe(5);
   s = play(s, roll(1, 1, 2, 3, 3));
   expect(s.table).toHaveLength(5);
@@ -72,7 +73,7 @@ test("scoring with all five dice gives five fresh dice", () => {
 });
 
 test("the next player can steal the banked points and leftover dice", () => {
-  let s = play(newGame(["A", "B"]), roll(1, 1, 3, 4, 6), pick(0), pick(1), bank);
+  let s = play(newGame(people("A", "B")), roll(1, 1, 3, 4, 6), pick(0), pick(1), bank);
   expect(s.offer).toMatchObject({ from: "A", points: 200, dice: 3 });
   const stolen = play(s, steal(5, 2, 2, 1, 1));
   expect(stolen.table).toHaveLength(3);
@@ -89,7 +90,7 @@ test("the next player can steal the banked points and leftover dice", () => {
 });
 
 test("there is nothing to steal when playing solo", () => {
-  const s = play(newGame(["A"]), roll(1, 2, 3, 3, 6), pick(0), bank);
+  const s = play(newGame(people("A")), roll(1, 2, 3, 3, 6), pick(0), bank);
   expect(canSteal(s)).toBe(false);
 });
 

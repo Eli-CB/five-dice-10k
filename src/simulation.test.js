@@ -1,12 +1,13 @@
 import { canRoll, canSteal, newGame, reducer, rollValues } from "./game";
 import { TARGET } from "./rules";
 
+const people = (...names) => names.map((name) => ({ name }));
 const bank = { type: "bank" };
 const next = { type: "next" };
 
 test("300 random games always finish legally", () => {
   for (let g = 0; g < 300; g++) {
-    let s = newGame(["A", "B", "C"].slice(0, 1 + (g % 3)));
+    let s = newGame(people("A", "B", "C").slice(0, 1 + (g % 3)));
     let steps = 0;
     const problems = [];
     while (s.phase !== "won") {

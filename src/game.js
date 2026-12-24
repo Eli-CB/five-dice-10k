@@ -17,10 +17,16 @@ export const rollValues = (count) =>
 //        "choose" - dice are on the table, player sets scoring ones aside
 //        "bust"   - the roll scored nothing, turn points are lost
 //        "won"    - somebody landed on exactly 10,000
-export function newGame(names) {
+// Players are given as { name, bot }.
+export function newGame(players) {
   return {
     phase: "ready",
-    players: names.map((name) => ({ name, total: 0, turns: 0 })),
+    players: players.map(({ name, bot = false }) => ({
+      name,
+      bot,
+      total: 0,
+      turns: 0,
+    })),
     current: 0,
     turnPoints: 0, // set aside on earlier rolls this turn, not yet banked
     table: [], // dice just rolled: { value, picked }
@@ -94,6 +100,11 @@ function land(state, values) {
   };
 }
 
+const withPicked = (state, indexes) => ({
+  ...state,
+  table: state.table.map((d, i) => ({ ...d, picked: indexes.includes(i) })),
+});
+
 const withPlayer = (state, change) =>
   state.players.map((p, i) => (i === state.current ? change(p) : p));
 
@@ -119,7 +130,7 @@ const passTurn = (state, offer) => {
 export function reducer(state, action) {
   switch (action.type) {
     case "new":
-      return newGame(action.names);
+      return newGame(action.players);
 
     case "leave":
       return null;
@@ -141,13 +152,13 @@ export function reducer(state, action) {
         state.table.map((d) => d.value),
         roomLeft(state)
       );
-      return {
-        ...state,
-        table: state.table.map((d, i) => ({
-          ...d,
-          picked: best.indexes.includes(i),
-        })),
-      };
+      return withPicked(state, best.indexes);
+    }
+
+    case "pick": {
+      if (state.phase !== "choose") return state;
+      const next = withPicked(state, action.indexes);
+      return pickIsLegal(next) ? next : state;
     }
 
     // action.values always holds five numbers; only as many as needed are used.
