@@ -1,12 +1,109 @@
 :root {
   color-scheme: light;
-  --red: #a60b0b;
+  --white: #fff;
+  --ink: #2a0505;
+}
+
+/* Table themes. The attribute sits on the page, and on each choice in the
+   settings menu so it can show its own colours. */
+:root,
+[data-theme="red"] {
+  --table: #a60b0b;
   --deep: #7a0606;
   --night: #4d0303;
-  --white: #fff;
   --cream: #ffe9e4;
-  --blue: #1746c9;
-  --ink: #2a0505;
+  --soft: #e3a49c;
+  --accent: #1746c9;
+  --accent-deep: #0c2a80;
+  --press: #e0b5ae;
+  --tint: #fbe9e5;
+  --rule: #ecd2cd;
+}
+
+[data-theme="blue"] {
+  --table: #143d94;
+  --deep: #0d2b6d;
+  --night: #071a45;
+  --cream: #e3ebff;
+  --soft: #9db4e6;
+  --accent: #d3312a;
+  --accent-deep: #8a1712;
+  --press: #b5c3e3;
+  --tint: #e8eefc;
+  --rule: #cdd8f0;
+}
+
+[data-theme="green"] {
+  --table: #17603a;
+  --deep: #0f4529;
+  --night: #082b19;
+  --cream: #e3f5e9;
+  --soft: #93c4a6;
+  --accent: #1746c9;
+  --accent-deep: #0c2a80;
+  --press: #b4d3c0;
+  --tint: #e6f4eb;
+  --rule: #cbe3d4;
+}
+
+[data-theme="purple"] {
+  --table: #5b2a86;
+  --deep: #431d65;
+  --night: #2a1042;
+  --cream: #f1e6fb;
+  --soft: #c3a4dd;
+  --accent: #d11f5f;
+  --accent-deep: #8a0f3b;
+  --press: #d3bfe4;
+  --tint: #f2e9f9;
+  --rule: #dfcfec;
+}
+
+[data-theme="charcoal"] {
+  --table: #333338;
+  --deep: #202023;
+  --night: #0e0e10;
+  --cream: #ececee;
+  --soft: #a8a8ae;
+  --accent: #d3312a;
+  --accent-deep: #8a1712;
+  --press: #c6c6cb;
+  --tint: #efeff0;
+  --rule: #d9d9dc;
+}
+
+/* Dice styles, the same way. */
+:root,
+[data-dice="white"] {
+  --die-top: #fff;
+  --die-edge: var(--press);
+  --die-line: transparent;
+  --pip: var(--table);
+  --pip-picked: var(--accent);
+}
+
+[data-dice="ivory"] {
+  --die-top: #f8eac8;
+  --die-edge: #cdb27a;
+  --die-line: transparent;
+  --pip: #33200a;
+  --pip-picked: var(--accent);
+}
+
+[data-dice="black"] {
+  --die-top: #2c2c33;
+  --die-edge: #0b0b0d;
+  --die-line: #85858f;
+  --pip: #fff;
+  --pip-picked: #ffd34d;
+}
+
+[data-dice="bright"] {
+  --die-top: var(--accent);
+  --die-edge: var(--accent-deep);
+  --die-line: rgba(255, 255, 255, 0.45);
+  --pip: #fff;
+  --pip-picked: #fff;
 }
 
 * {
@@ -22,9 +119,14 @@ body,
 
 body {
   margin: 0;
-  background: var(--red);
+  background: var(--table);
   color: var(--white);
-  font: 16px/1.45 Rubik, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+  font:
+    16px/1.45 Rubik,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;

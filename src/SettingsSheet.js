@@ -1,0 +1,172 @@
+import React, { useState } from "react";
+import { DieFace } from "./Die";
+import { Sheet } from "./Sheet";
+import { playSound } from "./feedback";
+import { ROSTER } from "./roster";
+import { DEFAULTS, GROUPS, MAX_NAME } from "./settings";
+import { clearRecords, loadBeaten, loadBestScores } from "./storage";
+
+const Choice = ({ setting, value, onChange }) => (
+  <fieldset className={`setting look-${setting.look || "plain"}`}>
+    <legend>{setting.label}</legend>
+    {setting.hint && <small>{setting.hint}</small>}
+    <div className="options">
+      {setting.options.map((option) => (
+        <label
+          key={option.value}
+          data-theme={setting.look === "swatch" ? option.value : undefined}
+          data-dice={setting.look === "die" ? option.value : undefined}
+        >
+          <input
+            type="radio"
+            name={setting.key}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+          />
+          <span>
+            {setting.look === "swatch" && <i className="color" />}
+            {setting.look === "die" && <DieFace value={5} />}
+            {option.label}
+          </span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
+
+const Switch = ({ setting, value, onChange }) => (
+  <label className="setting switch">
+    <span>
+      {setting.label}
+      {setting.hint && <small>{setting.hint}</small>}
+    </span>
+    <input
+      type="checkbox"
+      role="switch"
+      checked={value}
+      onChange={(e) => onChange(e.target.checked)}
+    />
+    <i className="knob" />
+  </label>
+);
+
+// A button that asks once more before doing something that can't be undone.
+const CarefulButton = ({ label, sure, disabled, onConfirm }) => {
+  const [asking, setAsking] = useState(false);
+  return (
+    <button
+      type="button"
+      className={asking ? "careful asking" : "careful"}
+      disabled={disabled}
+      onBlur={() => setAsking(false)}
+      onClick={() => {
+        setAsking(!asking);
+        if (asking) onConfirm();
+      }}
+    >
+      {asking ? sure : label}
+    </button>
+  );
+};
+
+const Records = ({ onClear }) => {
+  const [records, setRecords] = useState(() => ({
+    beaten: loadBeaten().length,
+    best: loadBestScores(),
+  }));
+  const best = Object.entries(records.best);
+  return (
+    <section>
+      <h2>Records</h2>
+      <p>
+        {records.beaten} of {ROSTER.length} bots beaten.{" "}
+        {best.length === 0
+          ? "No solo game finished yet."
+          : `Best solo games: ${best
+              .map(([, { label, turns }]) => `${turns} turns (${label})`)
+              .join("; ")}.`}
+      </p>
+      {(records.beaten > 0 || best.length > 0) && (
+        <CarefulButton
+          label="Clear records"
+          sure="Tap again to clear them for good"
+          onConfirm={() => {
+            clearRecords();
+            setRecords({ beaten: 0, best: {} });
+            onClear();
+          }}
+        />
+      )}
+    </section>
+  );
+};
+
+export const SettingsSheet = ({
+  settings,
+  onChange,
+  onClearRecords,
+  onClose,
+}) => {
+  const set = (key, value) => {
+    onChange({ ...settings, [key]: value });
+    if (key === "sound") playSound("bank", value);
+  };
+  const changed = Object.keys(DEFAULTS).some(
+    (key) => key !== "name" && settings[key] !== DEFAULTS[key],
+  );
+
+  return (
+    <Sheet label="Settings" onClose={onClose}>
+      <section>
+        <h2>You</h2>
+        <label className="setting name">
+          <span>
+            Your name
+            <small>Used when you play with others.</small>
+          </span>
+          <input
+            id="setting-name"
+            value={settings.name}
+            placeholder="Player 1"
+            maxLength={MAX_NAME}
+            autoComplete="off"
+            onChange={(e) => set("name", e.target.value)}
+          />
+        </label>
+      </section>
+
+      {GROUPS.map((group) => (
+        <section key={group.title}>
+          <h2>{group.title}</h2>
+          {group.note && <p>{group.note}</p>}
+          {group.settings
+            .filter((setting) => !setting.needs || setting.needs())
+            .map((setting) => {
+              const Control = setting.type === "switch" ? Switch : Choice;
+              return (
+                <Control
+                  key={setting.key}
+                  setting={setting}
+                  value={settings[setting.key]}
+                  onChange={(value) => set(setting.key, value)}
+                />
+              );
+            })}
+        </section>
+      ))}
+
+      <Records onClear={onClearRecords} />
+
+      <CarefulButton
+        label={
+          changed
+            ? "Restore default settings"
+            : "Settings are at their defaults"
+        }
+        sure="Tap again to restore the defaults"
+        disabled={!changed}
+        onConfirm={() => onChange({ ...DEFAULTS, name: settings.name })}
+      />
+    </Sheet>
+  );
+};

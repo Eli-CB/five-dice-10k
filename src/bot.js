@@ -2,6 +2,7 @@
 // the next roll will be. The strong ones work out what every choice is worth
 // on average; the others follow a habit. Who they are lives in roster.js.
 import {
+  canBank,
   canRoll,
   canSteal,
   currentPlayer,
@@ -9,8 +10,9 @@ import {
   pickIsLegal,
   pickedPoints,
   roomLeft,
+  rulesOf,
 } from "./game";
-import { DICE_COUNT, TARGET, scoringOptions } from "./rules";
+import { DICE_COUNT, distinctRolls, scoringOptions } from "./rules";
 import { styleOf } from "./roster";
 import { TURNS_LEFT } from "./turnsLeft";
 
@@ -18,80 +20,66 @@ const STEP = 50; // every score is a multiple of this
 // Finishing is worth more than the points alone, since it ends the game.
 const WIN_BONUS = 500;
 
-// Every distinct roll of 1 to 5 dice, with its probability and the
-// { points, next } choices it offers, where next is how many dice can be
-// rolled afterwards.
+// For every distinct roll, its chance and the { points, next } choices it
+// offers, where next is how many dice can be rolled afterwards.
 let rollTables = null;
 
-function buildRollTables() {
-  const tables = [];
-  for (let count = 1; count <= DICE_COUNT; count++) {
-    const seen = new Map();
-    const total = 6 ** count;
-    for (let n = 0; n < total; n++) {
-      const dice = [];
-      for (let i = 0, rest = n; i < count; i++, rest = Math.floor(rest / 6)) {
-        dice.push((rest % 6) + 1);
-      }
-      const key = dice.sort().join("");
-      if (!seen.has(key)) seen.set(key, { dice, ways: 0 });
-      seen.get(key).ways++;
-    }
-    tables[count] = [...seen.values()].map(({ dice, ways }) => {
-      const choices = new Map();
-      scoringOptions(dice).forEach(({ indexes, points }) => {
-        const next = count - indexes.length || DICE_COUNT;
-        choices.set(`${points}:${next}`, { points, next });
-      });
-      return { chance: ways / total, choices: [...choices.values()] };
-    });
-  }
-  return tables;
-}
+const buildRollTables = () =>
+  [0, 1, 2, 3, 4, 5].map((count) =>
+    count === 0
+      ? []
+      : distinctRolls(count).map(({ dice, chance }) => {
+          const choices = new Map();
+          scoringOptions(dice).forEach(({ indexes, points }) => {
+            const next = count - indexes.length || DICE_COUNT;
+            choices.set(`${points}:${next}`, { points, next });
+          });
+          return { chance, choices: [...choices.values()] };
+        }),
+  );
 
 // What banking `points` is worth to a player who needs `room`, by goal.
+// Without the exact finish, `points` past `room` are worth the same as `room`.
 const GOALS = {
   // As many points as possible.
   points: (points, room) => points + (points === room ? WIN_BONUS : 0),
   // As few turns to the finish as possible, so where you stop matters too:
   // needing exactly 50 is a far worse spot than needing 500.
-  finish: (points, room) =>
-    TURNS_LEFT[room / STEP] - TURNS_LEFT[(room - points) / STEP],
+  finish: (points, room, exact) => {
+    const left = exact ? TURNS_LEFT.exact : TURNS_LEFT.orMore;
+    return left[room / STEP] - left[(room - points) / STEP];
+  },
 };
+
+const bankValue = (points, room, goal, exact) =>
+  GOALS[goal](Math.min(points, room), room, exact);
 
 // values[count][points / STEP] is the average result of rolling `count` dice
 // with `points` at stake, playing on as well as possible, for a player who
 // needs `room` points to reach the target at the start of the turn.
-const valueCache = new Map();
-
-function solveTurn(room, goal) {
-  const key = `${goal}:${room}`;
-  if (!valueCache.has(key)) valueCache.set(key, solve(room, GOALS[goal]));
-  return valueCache.get(key);
-}
-
-export function solve(room, bankValue) {
+export function solve(room, exact, valueOf) {
   if (!rollTables) rollTables = buildRollTables();
   const steps = room / STEP;
   const banked = Array.from({ length: steps + 1 }, (_, at) =>
-    bankValue(at * STEP, room),
+    valueOf(at * STEP),
   );
   const values = Array.from(
     { length: DICE_COUNT + 1 },
     () => new Float64Array(steps + 1),
   );
   // Points only go up during a turn, so work down from the most at stake.
-  // At `room` itself every roll busts, which the zeros already say.
-  for (let at = steps - 1; at >= 0; at--) {
+  for (let at = steps; at >= 0; at--) {
     for (let count = 1; count <= DICE_COUNT; count++) {
       let average = 0;
       for (const { chance, choices } of rollTables[count]) {
         let best = 0;
         for (const { points, next } of choices) {
-          const then = at + points / STEP;
-          if (then <= steps) {
-            best = Math.max(best, banked[then], values[next][then]);
+          let then = at + points / STEP;
+          if (then > steps) {
+            if (exact) continue;
+            then = steps;
           }
+          best = Math.max(best, banked[then], values[next][then]);
         }
         average += chance * best;
       }
@@ -101,9 +89,19 @@ export function solve(room, bankValue) {
   return values;
 }
 
+const valueCache = new Map();
+
 // Average result of rolling `count` dice with `points` at stake.
-export const rollValue = (room, points, count, goal = "points") =>
-  solveTurn(room, goal)[count][points / STEP];
+export function rollValue(room, points, count, goal = "points", exact = true) {
+  const key = `${goal}:${exact}:${room}`;
+  if (!valueCache.has(key)) {
+    valueCache.set(
+      key,
+      solve(room, exact, (banked) => bankValue(banked, room, goal, exact)),
+    );
+  }
+  return valueCache.get(key)[count][Math.min(points, room) / STEP];
+}
 
 // A number from 0 to 1 that looks random but is fixed for a given position,
 // so a bot that hesitates or blunders still announces what it then does.
@@ -125,17 +123,20 @@ export function whim(state, salt) {
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
 }
 
-const need = (state) => TARGET - currentPlayer(state).total;
+const need = (state) => rulesOf(state).target - currentPlayer(state).total;
 
-const stealGain = (room, { points, dice }, goal) =>
-  rollValue(room, points, dice, goal) - rollValue(room, 0, DICE_COUNT, goal);
+const stealGain = (room, { points, dice }, goal, exact) =>
+  rollValue(room, points, dice, goal, exact) -
+  rollValue(room, 0, DICE_COUNT, goal, exact);
 
 // What the next player could gain by stealing if we bank here.
 function gift(state, points, next, goal) {
+  const { target, exact, steal } = rulesOf(state);
   const following = (state.current + 1) % state.players.length;
-  const room = TARGET - state.players[following].total;
-  if (following === state.current || points >= room) return 0;
-  return Math.max(0, stealGain(room, { points, dice: next }, goal));
+  const room = target - state.players[following].total;
+  if (steal === "off" || following === state.current) return 0;
+  if (exact && points >= room) return 0;
+  return Math.max(0, stealGain(room, { points, dice: next }, goal, exact));
 }
 
 const mostPoints = (options) =>
@@ -156,14 +157,15 @@ const highest = (options, value) =>
 // `spite` is how much it hurts to leave the next player a good steal.
 function byTheOdds(goal, spite = 0) {
   const bank = (state, points, next) =>
-    GOALS[goal](points, need(state)) -
+    bankValue(points, need(state), goal, rulesOf(state).exact) -
     (spite && points < need(state)
       ? spite * gift(state, points, next, goal)
       : 0);
   const roll = (state, points, next) =>
-    rollValue(need(state), points, next, goal);
+    rollValue(need(state), points, next, goal, rulesOf(state).exact);
   return {
-    steal: (state) => stealGain(need(state), state.offer, goal) > 0,
+    steal: (state) =>
+      stealGain(need(state), state.offer, goal, rulesOf(state).exact) > 0,
     pick: (state, options) =>
       highest(options, ({ points, next }) =>
         Math.max(bank(state, points, next), roll(state, points, next)),
@@ -230,7 +232,8 @@ export function botAction(state, style = styleOf(currentPlayer(state).bot)) {
         const points = state.turnPoints + pickedPoints(state);
         return {
           type:
-            canRoll(state) && push(state, points, nextRollCount(state))
+            canRoll(state) &&
+            (!canBank(state) || push(state, points, nextRollCount(state)))
               ? "roll"
               : "bank",
         };

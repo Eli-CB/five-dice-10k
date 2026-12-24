@@ -80,7 +80,14 @@ const LOOKS = {
     ),
     over: (
       <>
-        <circle cx="65" cy="57" r="12" fill="none" stroke="#ffc933" strokeWidth="4" />
+        <circle
+          cx="65"
+          cy="57"
+          r="12"
+          fill="none"
+          stroke="#ffc933"
+          strokeWidth="4"
+        />
         {line("M76 63l4 26", 2.5, "#ffc933")}
       </>
     ),
@@ -92,7 +99,10 @@ const LOOKS = {
       <>
         <path d="M60 30Q62 6 84 2q0 18-14 30z" fill="#1746c9" />
         <path d="M64 30q4-14 16-24" fill="none" stroke="#fff" strokeWidth="2" />
-        <path d="M12 46h76l10-7-3 12 5 9-12 4-14 6-24-7-24 7-14-6z" fill="#20242e" />
+        <path
+          d="M12 46h76l10-7-3 12 5 9-12 4-14 6-24-7-24 7-14-6z"
+          fill="#20242e"
+        />
         <circle cx="35" cy="57" r="10" fill="#fff" />
         <circle cx="65" cy="57" r="10" fill="#fff" />
       </>
@@ -111,7 +121,10 @@ const LOOKS = {
     over: (
       <>
         {line("M26 45l16 4M74 45l-16 4")}
-        <path d="M30 74q10-10 20-4 10-6 20 4-10 3-20-1-10 4-20 1z" fill="#3d2a14" />
+        <path
+          d="M30 74q10-10 20-4 10-6 20 4-10 3-20-1-10 4-20 1z"
+          fill="#3d2a14"
+        />
       </>
     ),
   },

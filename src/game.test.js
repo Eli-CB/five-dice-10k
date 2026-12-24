@@ -8,7 +8,7 @@ import {
   reducer,
   usableDice,
 } from "./game";
-import { TARGET } from "./rules";
+import { DEFAULT_RULES, TARGET } from "./rules";
 
 const people = (...names) => names.map((name) => ({ name }));
 const play = (state, ...actions) => actions.reduce(reducer, state);
@@ -73,7 +73,13 @@ test("scoring with all five dice gives five fresh dice", () => {
 });
 
 test("the next player can steal the banked points and leftover dice", () => {
-  let s = play(newGame(people("A", "B")), roll(1, 1, 3, 4, 6), pick(0), pick(1), bank);
+  let s = play(
+    newGame(people("A", "B")),
+    roll(1, 1, 3, 4, 6),
+    pick(0),
+    pick(1),
+    bank,
+  );
   expect(s.offer).toMatchObject({ from: "A", points: 200, dice: 3 });
   const stolen = play(s, steal(5, 2, 2, 1, 1));
   expect(stolen.table).toHaveLength(3);
@@ -113,4 +119,53 @@ test("cannot pass 10,000; a roll that only overshoots is a bust", () => {
   expect(s.phase).toBe("choose");
   expect([...usableDice(s)]).toEqual([1]);
   expect(play(withTotals(9950), roll(1, 1, 2, 3, 3)).phase).toBe("bust");
+});
+
+describe("house rules", () => {
+  const start = (rules, ...totals) => ({
+    ...withTotals(...totals),
+    rules: { ...DEFAULT_RULES, ...rules },
+  });
+  const bankOne = [roll(1, 2, 3, 3, 6), pick(0), bank];
+
+  test("a shorter target ends the game sooner", () => {
+    const s = play(start({ target: 2500 }, 2400), ...bankOne);
+    expect(s.phase).toBe("won");
+  });
+
+  test("without the exact finish, passing the target wins", () => {
+    const s = play(start({ exact: false }, 9950), roll(1, 2, 3, 3, 6), pick(0));
+    expect(canRoll(s)).toBe(false);
+    expect(play(s, bank)).toMatchObject({
+      phase: "won",
+      players: [{ total: 10050 }],
+    });
+  });
+
+  test("stealing can be switched off", () => {
+    expect(canSteal(play(start({ steal: "off" }, 0, 0), ...bankOne))).toBe(
+      false,
+    );
+  });
+
+  test("a steal takes the points once it is banked, and only then", () => {
+    const s = play(start({ steal: "take" }, 500, 0), ...bankOne);
+    expect(s.players[0].total).toBe(600);
+    const banked = play(s, steal(5, 2, 3, 3, 1), pick(0), bank);
+    expect(banked.players.map((p) => p.total)).toEqual([500, 150]);
+    const bust = play(s, steal(2, 3, 4, 6), next);
+    expect(bust.players.map((p) => p.total)).toEqual([600, 0]);
+  });
+
+  test("the opening score has to be made in one turn, once", () => {
+    const rules = { opening: 500 };
+    let s = play(start(rules, 0), roll(1, 2, 3, 3, 6), pick(0));
+    expect(canBank(s)).toBe(false);
+    expect(canRoll(s)).toBe(true);
+    s = play(s, roll(4, 4, 4, 6), pick(0), pick(1), pick(2));
+    expect(canBank(s)).toBe(true);
+    expect(canBank(play(start(rules, 50), roll(1, 2, 3, 3, 6), pick(0)))).toBe(
+      true,
+    );
+  });
 });

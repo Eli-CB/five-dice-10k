@@ -46,6 +46,19 @@ Bots follow the same rules and roll the same fair dice as everyone else. Each ha
 
 Ratings are Elo ratings measured by letting the bots play each other. Characters are defined in `src/roster.js`, their decisions in `src/bot.js` and their faces in `src/BotFace.js`.
 
+### House Rules:
+The settings menu can change these for the next game:
+
+- **Points to win:** 2,500, 5,000 or 10,000.
+- **Exact finish:** on, you must land on the target exactly. Off, the first to reach or pass it wins.
+- **Stealing:** off, the banker keeps the stolen points, or the banker loses them once the steal is banked.
+- **Opening score:** the points needed in one turn while your score is still 0.
+
+Bots follow whichever rules are chosen. Their ratings were measured with the usual rules. The best solo result is kept separately for each set of rules.
+
+### Other Settings:
+The menu also covers bot speed and chatter, showing the chance to bust, table colors, dice styles, numbers instead of dots, sound, vibration and more. All settings are defined in `src/settings.js`, which the menu is built from, and are saved in the browser.
+
 ### Scoring:
 - 1's and 5's are worth 100 and 50 respectively.
 - Any three-of-a-kind is worth 100 multiplied by the number (ie. three 6's is worth 600), except three 1's, which are worth 1,000.

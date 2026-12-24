@@ -6,16 +6,21 @@ import {
   canBank,
   canRoll,
   canSteal,
+  isOpen,
   currentPlayer,
   nextRollCount,
   pickIsInvalid,
   pickIsLegal,
   pickedPoints,
   rollValues,
+  pointsToGo,
   roomLeft,
+  rulesOf,
   usableDice,
 } from "./game";
-import { DICE_COUNT, TARGET } from "./rules";
+import { useFeedback, useScreenAwake } from "./feedback";
+import { DICE_COUNT, bustChance } from "./rules";
+import { rulesFrom, useSettings } from "./settings";
 import { speech } from "./speech";
 
 const fmt = (n) => n.toLocaleString("en-US");
@@ -24,6 +29,7 @@ const diceWord = (n) => `${n} ${n === 1 ? "die" : "dice"}`;
 // How long a bot's step stays on screen, in milliseconds.
 const BOT_PACE = { ready: 1500, choose: 1200, picked: 1700, bust: 1900 };
 const BOT_FAST = 150;
+const SPEEDS = { relaxed: 1.6, normal: 1, fast: 0.45, instant: 0 };
 
 // `turns` counts finished turns, so add the one still being played.
 const turnNumber = ({ phase, players }) =>
@@ -42,7 +48,8 @@ function botMessage(state) {
     : `Has ${fmt(points)}. Rolling ${diceWord(nextRollCount(state))}.`;
 }
 
-function message(state, best) {
+function message(state, best, bustOdds) {
+  const { target, opening } = rulesOf(state);
   const { name, bot, total, turns } = currentPlayer(state);
   if (bot && (state.phase === "ready" || state.phase === "choose")) {
     return botMessage(state);
@@ -51,7 +58,7 @@ function message(state, best) {
   switch (state.phase) {
     case "won":
       if (!solo) return `${name} wins in ${turns} turns!`;
-      return best === turns
+      return !best || turns <= best
         ? `Done in ${turns} turns. That's your best!`
         : `Done in ${turns} turns. Your best is ${best}.`;
     case "bust":
@@ -62,20 +69,30 @@ function message(state, best) {
       if (canSteal(state)) {
         const { from, points, dice } = state.offer;
         return `${from} banked ${fmt(points)}. Steal it and roll ${diceWord(
-          dice
+          dice,
         )}, or start fresh.`;
       }
-      return total > 0 ? `${fmt(TARGET - total)} to go.` : "Roll to start.";
+      if (total > 0) return `${fmt(target - total)} to go.`;
+      return opening > 0
+        ? `You need ${fmt(opening)} in one turn to open.`
+        : "Roll to start.";
     default:
       if (pickIsInvalid(state)) {
         return pickedPoints(state) > roomLeft(state)
-          ? "That would take you past 10,000."
+          ? `That would take you past ${fmt(target)}.`
           : "Those dice don't all score together.";
       }
       if (!pickIsLegal(state)) return "Tap the dice you want to keep.";
-      if (pickedPoints(state) === roomLeft(state)) {
-        return "Bank now to land on exactly 10,000!";
+      if (pickedPoints(state) >= pointsToGo(state)) return "Bank now to win!";
+      if (bustOdds) {
+        const count = nextRollCount(state);
+        const chance = bustChance(count, roomLeft(state) - pickedPoints(state));
+        const verb = isOpen(state) ? "Roll" : "Not open yet. Roll";
+        return `${verb} ${diceWord(count)}: ${Math.round(
+          chance * 100,
+        )}% chance to bust.`;
       }
+      if (!isOpen(state)) return `You need ${fmt(opening)} to open. Roll on.`;
       return nextRollCount(state) === DICE_COUNT
         ? "All five score! You get all five back."
         : "Bank it, or risk it on another roll.";
@@ -92,7 +109,11 @@ const Players = ({ state }) => (
         </span>
         <strong>{fmt(p.total)}</strong>
         <span className="track" aria-hidden="true">
-          <span style={{ width: `${(p.total / TARGET) * 100}%` }} />
+          <span
+            style={{
+              width: `${Math.min(100, (p.total / rulesOf(state).target) * 100)}%`,
+            }}
+          />
         </span>
       </li>
     ))}
@@ -106,21 +127,33 @@ const Bubble = ({ bot, mood, line }) => (
   </p>
 );
 
-export const Table = ({ state, best, dispatch, onRules, paused }) => {
+export const Table = ({
+  state,
+  best,
+  dispatch,
+  onRules,
+  onSettings,
+  paused,
+}) => {
   const [leaving, setLeaving] = useState(false);
   const [fast, setFast] = useState(false);
   const { phase } = state;
+  const settings = useSettings();
+  useFeedback(state, settings);
+  useScreenAwake(settings.awake && phase !== "won");
   const botTurn = currentPlayer(state).bot && phase !== "won";
   const usable = phase === "choose" ? usableDice(state) : new Set();
   const picked = phase === "choose" ? pickedPoints(state) : 0;
   const turnPoints = state.turnPoints + (pickIsLegal(state) ? picked : 0);
   const solo = state.players.length === 1;
-  const said = speech(state);
-  const shown = phase === "won" ? TARGET : turnPoints;
+  const said = settings.chat ? speech(state) : null;
+  const shown = phase === "won" ? currentPlayer(state).total : turnPoints;
 
   const roll = () => dispatch({ type: "roll", values: rollValues(DICE_COUNT) });
   const steal = () =>
     dispatch({ type: "steal", values: rollValues(DICE_COUNT) });
+
+  const { botSpeed, autoNext } = settings;
 
   // Bots play one step at a time, and wait while a dialog is open.
   useEffect(() => {
@@ -128,10 +161,19 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
     const step = phase === "choose" && pickIsLegal(state) ? "picked" : phase;
     const timer = setTimeout(
       () => dispatch({ ...botAction(state), values: rollValues(DICE_COUNT) }),
-      fast ? BOT_FAST : BOT_PACE[step]
+      fast ? BOT_FAST : Math.max(40, BOT_PACE[step] * SPEEDS[botSpeed]),
     );
     return () => clearTimeout(timer);
-  }, [state, phase, botTurn, paused, leaving, fast, dispatch]);
+  }, [state, phase, botTurn, paused, leaving, fast, botSpeed, dispatch]);
+
+  // Optionally, a person's bust clears itself.
+  useEffect(() => {
+    if (!autoNext || botTurn || phase !== "bust" || paused || leaving) {
+      return undefined;
+    }
+    const timer = setTimeout(() => dispatch({ type: "next" }), BOT_PACE.bust);
+    return () => clearTimeout(timer);
+  }, [autoNext, botTurn, phase, paused, leaving, dispatch]);
 
   // Back to normal pace once a person has had their turn.
   useEffect(() => {
@@ -148,6 +190,9 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
           }
         >
           New game
+        </button>
+        <button className="link" onClick={onSettings}>
+          Settings
         </button>
         <button className="link" onClick={onRules}>
           Rules
@@ -171,7 +216,9 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
                 <button
                   key={i}
                   className={`die d${i}${
-                    phase === "choose" && !usable.has(i) ? " dud" : ""
+                    settings.dimDuds && phase === "choose" && !usable.has(i)
+                      ? " dud"
+                      : ""
                   }`}
                   aria-label={`${d.value}`}
                   aria-pressed={d.picked}
@@ -205,13 +252,13 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
         <p className="message" role="status">
           <span>
             {!solo && phase !== "won" && <b>{currentPlayer(state).name}: </b>}
-            {message(state, best)}
+            {message(state, best, settings.bustOdds)}
           </span>
         </p>
 
         {said && <Bubble {...said} />}
 
-        {botTurn && (
+        {botTurn && botSpeed !== "instant" && (
           <button
             className="link best"
             disabled={fast}
@@ -223,12 +270,14 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
 
         {phase === "choose" && !botTurn && (
           <>
-            <button
-              className="link best"
-              onClick={() => dispatch({ type: "pickBest" })}
-            >
-              Pick the best score for me
-            </button>
+            {settings.bestPick && (
+              <button
+                className="link best"
+                onClick={() => dispatch({ type: "pickBest" })}
+              >
+                Pick the best score for me
+              </button>
+            )}
             <div className="actions">
               <button
                 className="bank"
@@ -277,6 +326,7 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
                 dispatch({
                   type: "new",
                   players: state.players,
+                  rules: rulesFrom(settings),
                 })
               }
             >

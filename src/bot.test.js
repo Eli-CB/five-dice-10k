@@ -64,7 +64,8 @@ test("bots in games saved before there were characters still play", () => {
 
 test("one well-played turn is worth exactly one turn, from any distance", () => {
   for (const room of [50, 100, 450, 1000, 3350, 7000, 10000]) {
-    expect(rollValue(room, 0, 5, "finish")).toBeCloseTo(1, 3);
+    expect(rollValue(room, 0, 5, "finish", true)).toBeCloseTo(1, 3);
+    expect(rollValue(room, 0, 5, "finish", false)).toBeCloseTo(1, 3);
   }
 });
 
@@ -116,4 +117,25 @@ test("the roster is in order and complete", () => {
     expect(LEVELS).toContain(b.level);
     expect(Object.keys(b.lines)).toEqual(Object.keys(ROSTER[0].lines));
   });
+});
+
+test("every character finishes games under every mix of house rules", () => {
+  const ids = ROSTER.map((b) => b.id);
+  let g = 0;
+  for (const target of [2500, 5000, 10000]) {
+    for (const exact of [true, false]) {
+      for (const steal of ["off", "keep", "take"]) {
+        for (const opening of [0, 500, 1000]) {
+          const rules = { target, exact, steal, opening };
+          const seats = [0, 3, 5].map((i) => ids[(g + i) % ids.length]);
+          let final;
+          playOut(seats, 0, (s) => (final = s), rules);
+          const { total } = final.players[final.current];
+          if (exact) expect(total).toBe(target);
+          else expect(total).toBeGreaterThanOrEqual(target);
+          g++;
+        }
+      }
+    }
+  }
 });

@@ -47,13 +47,13 @@ input:focus-visible,
 
 .main {
   background: var(--white);
-  color: var(--red);
-  box-shadow: 0 4px 0 #e0b5ae;
+  color: var(--table);
+  box-shadow: 0 4px 0 var(--press);
 }
 
 .bank {
-  background: var(--blue);
-  box-shadow: 0 4px 0 #0c2a80;
+  background: var(--accent);
+  box-shadow: 0 4px 0 var(--accent-deep);
 }
 
 .quiet {
@@ -62,7 +62,7 @@ input:focus-visible,
 
 .actions button:disabled {
   background: var(--deep);
-  color: #e3a49c;
+  color: var(--soft);
   box-shadow: none;
   cursor: default;
 }
@@ -87,15 +87,24 @@ input:focus-visible,
 }
 
 .face .edge {
-  fill: #d9b9b4;
+  fill: var(--die-edge);
 }
 
 .face .top {
-  fill: var(--white);
+  fill: var(--die-top);
+  stroke: var(--die-line);
+  stroke-width: 2;
 }
 
-.face circle {
-  fill: var(--red);
+.face circle,
+.face text {
+  fill: var(--pip);
+}
+
+.face text {
+  font:
+    700 66px Rubik,
+    sans-serif;
 }
 
 .mini {
@@ -148,14 +157,34 @@ input:focus-visible,
   position: absolute;
   width: 27%;
   max-width: 130px;
-  filter: drop-shadow(0 10px 0 rgba(60, 0, 0, 0.35));
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.28));
 }
 
-.p1 { left: 2%; top: 12%; transform: rotate(-14deg); }
-.p2 { left: 37%; top: 6%; transform: rotate(9deg); }
-.p3 { left: 71%; top: 16%; transform: rotate(-7deg); }
-.p4 { left: 17%; top: 54%; transform: rotate(18deg); }
-.p5 { left: 55%; top: 55%; transform: rotate(-20deg); }
+.p1 {
+  left: 2%;
+  top: 12%;
+  transform: rotate(-14deg);
+}
+.p2 {
+  left: 37%;
+  top: 6%;
+  transform: rotate(9deg);
+}
+.p3 {
+  left: 71%;
+  top: 16%;
+  transform: rotate(-7deg);
+}
+.p4 {
+  left: 17%;
+  top: 54%;
+  transform: rotate(18deg);
+}
+.p5 {
+  left: 55%;
+  top: 55%;
+  transform: rotate(-20deg);
+}
 
 /* With opponents to set up, the artwork makes room for them. */
 .compact .intro {
@@ -175,10 +204,18 @@ input:focus-visible,
   max-width: 78px;
 }
 
-.compact .p2 { left: 22%; }
-.compact .p3 { left: 42%; }
-.compact .p4 { left: 62%; }
-.compact .p5 { left: 82%; }
+.compact .p2 {
+  left: 22%;
+}
+.compact .p3 {
+  left: 42%;
+}
+.compact .p4 {
+  left: 62%;
+}
+.compact .p5 {
+  left: 82%;
+}
 
 .compact h1 {
   font-size: clamp(30px, 9vw, 52px);
@@ -229,7 +266,7 @@ legend {
 }
 
 .counts input:checked + span {
-  background: var(--blue);
+  background: var(--accent);
 }
 
 .names {
@@ -321,10 +358,19 @@ header {
   list-style: none;
 }
 
-.n1 { grid-template-columns: minmax(0, 1fr); }
-.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.n1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.n2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.n4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
 
 .players li {
   display: flex;
@@ -340,7 +386,7 @@ header {
 
 .players li[aria-current] {
   background: var(--white);
-  color: var(--red);
+  color: var(--table);
 }
 
 .who {
@@ -409,7 +455,7 @@ header {
   height: 6px;
   margin-top: 6px;
   border-radius: 3px;
-  background: rgba(166, 11, 11, 0.22);
+  background: var(--press);
   overflow: hidden;
 }
 
@@ -438,8 +484,8 @@ header {
 }
 
 .tray.won {
-  background: var(--blue);
-  box-shadow: inset 0 8px 0 #0c2a80;
+  background: var(--accent);
+  box-shadow: inset 0 8px 0 var(--accent-deep);
 }
 
 .points {
@@ -455,7 +501,7 @@ header {
 }
 
 .bust .points strong {
-  color: #e3a49c;
+  color: var(--soft);
 }
 
 .dice {
@@ -488,11 +534,25 @@ header {
   animation: tumble 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
 }
 
-.d0 { --tilt: -7deg; }
-.d1 { --tilt: 5deg; animation-delay: 0.04s; }
-.d2 { --tilt: -3deg; animation-delay: 0.08s; }
-.d3 { --tilt: 9deg; animation-delay: 0.02s; }
-.d4 { --tilt: -10deg; animation-delay: 0.06s; }
+.d0 {
+  --tilt: -7deg;
+}
+.d1 {
+  --tilt: 5deg;
+  animation-delay: 0.04s;
+}
+.d2 {
+  --tilt: -3deg;
+  animation-delay: 0.08s;
+}
+.d3 {
+  --tilt: 9deg;
+  animation-delay: 0.02s;
+}
+.d4 {
+  --tilt: -10deg;
+  animation-delay: 0.06s;
+}
 
 .die:disabled {
   cursor: default;
@@ -505,11 +565,14 @@ header {
 
 .die[aria-pressed="true"] {
   transform: none;
-  box-shadow: 0 0 0 4px var(--blue), 0 0 0 6px var(--white);
+  box-shadow:
+    0 0 0 4px var(--accent),
+    0 0 0 6px var(--white);
 }
 
-.die[aria-pressed="true"] circle {
-  fill: var(--blue);
+.die[aria-pressed="true"] circle,
+.die[aria-pressed="true"] text {
+  fill: var(--pip-picked);
 }
 
 @keyframes tumble {
@@ -551,7 +614,7 @@ footer .actions {
   bottom: 0;
   margin: 0 -16px;
   padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
-  background: var(--red);
+  background: var(--table);
 }
 
 .message {
@@ -602,6 +665,25 @@ footer .actions {
 }
 
 @media (max-height: 600px) {
+  .compact .poster {
+    display: none;
+  }
+
+  .setup:not(.compact) .poster {
+    flex: 0 0 112px;
+    min-height: 0;
+    margin-bottom: 8px;
+  }
+
+  .setup:not(.compact) .posterDie {
+    width: 17%;
+  }
+
+  .setup:not(.compact) p {
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+
   .tray {
     margin: 10px 0 8px;
     padding: 12px 12px 6px;
@@ -649,10 +731,15 @@ footer .actions {
   margin-right: auto;
 }
 
+.sheet .mini .face,
+.options .face {
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
+}
+
 .sheet h2 {
   margin-top: 0;
   margin-bottom: 8px;
-  color: var(--red);
+  color: var(--table);
   font-size: 24px;
   line-height: 1.15;
 }
@@ -678,7 +765,7 @@ footer .actions {
   justify-content: space-between;
   gap: 16px;
   padding: 9px 0;
-  border-bottom: 1px solid #ecd2cd;
+  border-bottom: 1px solid var(--rule);
 }
 
 .sheet small {
@@ -690,10 +777,6 @@ footer .actions {
   margin: 0;
   font-size: 19px;
   font-weight: 700;
-}
-
-.sheet .face .edge {
-  fill: var(--red);
 }
 
 .sheet h3 {
@@ -711,7 +794,7 @@ footer .actions {
   margin-bottom: 8px;
   padding: 8px 14px 8px 10px;
   border-radius: 16px;
-  background: #fbe9e5;
+  background: var(--tint);
   text-align: left;
 }
 
@@ -729,7 +812,7 @@ footer .actions {
 
 .card em {
   margin-left: 4px;
-  color: var(--red);
+  color: var(--table);
   font-style: normal;
   font-weight: 700;
 }
@@ -738,7 +821,7 @@ footer .actions {
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 8px;
-  background: var(--blue);
+  background: var(--accent);
   color: var(--white);
   font-size: 13px;
   font-style: normal;
@@ -746,7 +829,7 @@ footer .actions {
 }
 
 .card[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 3px var(--blue);
+  box-shadow: inset 0 0 0 3px var(--accent);
 }
 
 .card:disabled {
@@ -760,13 +843,13 @@ footer .actions {
 }
 
 .sheet .main {
-  background: var(--red);
+  background: var(--table);
   color: var(--white);
   box-shadow: 0 4px 0 var(--night);
 }
 
 .sheet button:focus-visible {
-  outline-color: var(--blue);
+  outline-color: var(--accent);
 }
 
 .confirm {
@@ -776,7 +859,7 @@ footer .actions {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(40, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.7);
 }
 
 .confirm > div {
@@ -784,12 +867,198 @@ footer .actions {
   max-width: 400px;
   padding: 22px;
   border-radius: 24px;
-  background: var(--red);
+  background: var(--table);
 }
 
 .confirm p {
   margin: 0 0 18px;
   font-size: 18px;
+}
+
+/* Settings */
+
+.sheet section + section {
+  margin-top: 30px;
+}
+
+.setting {
+  display: block;
+  margin: 0;
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Floated, or the browser would set it on the border above the padding. */
+.setting legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 400;
+}
+
+.setting small {
+  clear: both;
+  color: #5f4a47;
+}
+
+.options {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.setting legend + .options {
+  padding-top: 8px;
+}
+
+.options label {
+  position: relative;
+  flex: 1 1 60px;
+}
+
+.options input,
+.switch input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.options label > span {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  height: 100%;
+  min-height: 46px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  background: #f3efee;
+  font-size: 15px;
+  text-align: center;
+}
+
+.options input:checked + span {
+  box-shadow: inset 0 0 0 3px var(--ink);
+  font-weight: 700;
+}
+
+.options input:focus-visible + span,
+.switch input:focus-visible + .knob {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.color {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--table) 50%, var(--accent) 50%);
+}
+
+.options .face {
+  width: 38px;
+}
+
+.look-swatch .options label {
+  flex-basis: 46px;
+}
+
+.look-swatch .options span {
+  padding: 6px 2px;
+  font-size: 13px;
+}
+
+.switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 54px;
+}
+
+.knob {
+  flex: 0 0 54px;
+  height: 32px;
+  border-radius: 16px;
+  background: #a89c9a;
+  transition: background 0.15s;
+}
+
+.knob::before {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 3px;
+  border-radius: 50%;
+  background: var(--white);
+  transition: transform 0.15s;
+  content: "";
+}
+
+.switch input:checked + .knob {
+  background: var(--accent);
+}
+
+.switch input:checked + .knob::before {
+  transform: translateX(22px);
+}
+
+.setting.name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.name input {
+  flex: 0 0 46%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 2px solid #a89c9a;
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.careful {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  min-height: 50px;
+  margin: 14px auto 0;
+  border-radius: 12px;
+  background: #f3efee;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.careful.asking {
+  background: #c01818;
+  color: var(--white);
+}
+
+.careful:disabled {
+  font-weight: 400;
+  cursor: default;
+}
+
+/* Bank and Roll trade places for left-handed play. */
+[data-side="left"] footer .actions {
+  flex-direction: row-reverse;
+}
+
+[data-motion="off"] .die {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

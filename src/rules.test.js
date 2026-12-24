@@ -1,4 +1,9 @@
-import { bestOption, scoreSelection, scoringOptions } from "./rules";
+import {
+  bestOption,
+  bustChance,
+  scoreSelection,
+  scoringOptions,
+} from "./rules";
 
 test.each([
   [[1], 100],
@@ -46,4 +51,10 @@ test("a roll with nothing in it has no options", () => {
 test("options that pass the limit are dropped", () => {
   expect(bestOption([1, 5], 50)).toEqual({ indexes: [1], points: 50 });
   expect(bestOption([1], 50)).toBeNull();
+});
+
+test("bust chances match counting by hand", () => {
+  expect(bustChance(1)).toBeCloseTo(4 / 6); // anything but a 1 or a 5
+  expect(bustChance(2)).toBeCloseTo(16 / 36);
+  expect(bustChance(1, 50)).toBeCloseTo(5 / 6); // only a 5 fits
 });

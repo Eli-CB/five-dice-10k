@@ -1,72 +1,113 @@
 import React, { useCallback, useEffect, useReducer, useState } from "react";
-import { reducer } from "./game";
+import { reducer, rulesOf } from "./game";
 import { ROSTER } from "./roster";
+import { SettingsContext, rulesFrom } from "./settings";
 import {
+  bestFor,
   loadBeaten,
-  loadBest,
+  loadBestScores,
   loadGame,
+  loadSettings,
   saveBeaten,
-  saveBest,
+  saveBestScores,
   saveGame,
+  saveSettings,
+  withBest,
 } from "./storage";
 import { RulesSheet } from "./RulesSheet";
+import { SettingsSheet } from "./SettingsSheet";
 import { Setup } from "./Setup";
 import { Table } from "./Table";
 import "./App.css";
 
+// The look is all CSS, switched by attributes on the page itself.
+function useLook({ theme, dice, motion, side }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.dataset.dice = dice;
+    root.dataset.motion = motion ? "on" : "off";
+    root.dataset.side = side;
+    const color = getComputedStyle(root).getPropertyValue("--table").trim();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && color) meta.content = color;
+  }, [theme, dice, motion, side]);
+}
+
 const App = () => {
   // No game (null) means the setup screen.
   const [game, dispatch] = useReducer(reducer, null, loadGame);
-  const [best, setBest] = useState(loadBest);
-  const [rulesOpen, setRulesOpen] = useState(false);
-  const openRules = useCallback(() => setRulesOpen(true), []);
-  const closeRules = useCallback(() => setRulesOpen(false), []);
+  const [settings, setSettings] = useState(loadSettings);
+  const [scores, setScores] = useState(loadBestScores);
+  const [sheet, setSheet] = useState(null); // "rules" or "settings"
+  const openRules = useCallback(() => setSheet("rules"), []);
+  const openSettings = useCallback(() => setSheet("settings"), []);
+  const closeSheet = useCallback(() => setSheet(null), []);
 
+  useLook(settings);
   useEffect(() => saveGame(game), [game]);
+  useEffect(() => saveSettings(settings), [settings]);
 
-  const soloTurns =
-    game && game.phase === "won" && game.players.length === 1
-      ? game.players[0].turns
-      : null;
-  const newBest = soloTurns && (!best || soloTurns < best) ? soloTurns : best;
-  useEffect(() => {
-    if (newBest !== best) {
-      setBest(newBest);
-      saveBest(newBest);
-    }
-  }, [newBest, best]);
-
-  // Every bot at the table counts as beaten when a person wins.
+  // Records are settled once, when a game is won.
   useEffect(() => {
     if (!game || game.phase !== "won" || game.players[game.current].bot) return;
+    if (game.players.length === 1) {
+      const { turns } = game.players[0];
+      const saved = loadBestScores();
+      const best = bestFor(saved, rulesOf(game));
+      const next =
+        best && best <= turns ? saved : withBest(saved, rulesOf(game), turns);
+      saveBestScores(next);
+      setScores(next);
+      return;
+    }
     const ids = game.players.map((p) => p.bot);
     const beaten = loadBeaten();
     saveBeaten(
       ROSTER.map((b) => b.id).filter(
-        (id) => ids.includes(id) || beaten.includes(id)
-      )
+        (id) => ids.includes(id) || beaten.includes(id),
+      ),
     );
   }, [game]);
 
   return (
-    <>
+    <SettingsContext.Provider value={settings}>
       {game ? (
         <Table
           state={game}
-          best={newBest}
+          best={bestFor(scores, rulesOf(game))}
           dispatch={dispatch}
           onRules={openRules}
-          paused={rulesOpen}
+          onSettings={openSettings}
+          paused={sheet !== null}
         />
       ) : (
         <Setup
-          best={best}
-          onStart={(players) => dispatch({ type: "new", players })}
+          best={bestFor(scores, settings)}
+          settings={settings}
+          onName={(name) => setSettings({ ...settings, name })}
+          onStart={(players) =>
+            dispatch({ type: "new", players, rules: rulesFrom(settings) })
+          }
           onRules={openRules}
+          onSettings={openSettings}
         />
       )}
-      {rulesOpen && <RulesSheet onClose={closeRules} />}
-    </>
+      {sheet === "rules" && (
+        <RulesSheet
+          rules={game ? rulesOf(game) : settings}
+          onClose={closeSheet}
+        />
+      )}
+      {sheet === "settings" && (
+        <SettingsSheet
+          settings={settings}
+          onChange={setSettings}
+          onClearRecords={() => setScores({})}
+          onClose={closeSheet}
+        />
+      )}
+    </SettingsContext.Provider>
   );
 };
 

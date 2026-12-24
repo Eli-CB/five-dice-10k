@@ -4,10 +4,20 @@ import { DieFace } from "./Die";
 import { OpponentSheet } from "./OpponentSheet";
 import { MAX_PLAYERS } from "./game";
 import { botById } from "./roster";
+import { MAX_NAME, describeRules, finishText } from "./settings";
 
-export const Setup = ({ best, onStart, onRules }) => {
+export const Setup = ({
+  best,
+  settings,
+  onName,
+  onStart,
+  onRules,
+  onSettings,
+}) => {
   const [count, setCount] = useState(1);
   const [names, setNames] = useState(Array(MAX_PLAYERS).fill(""));
+  const house = describeRules(settings);
+  const nameOf = (i) => (i === 0 ? settings.name : names[i]);
   // The first player is always a person; opponents start out as bots.
   const [bots, setBots] = useState([false, "dot", "lou", "magpie"]);
   const [choosing, setChoosing] = useState(null); // seat being changed
@@ -19,10 +29,10 @@ export const Setup = ({ best, onStart, onRules }) => {
   const start = (e) => {
     e.preventDefault();
     onStart(
-      names.slice(0, count).map((name, i) => ({
+      names.slice(0, count).map((_, i) => ({
         name: bots[i]
           ? botById(bots[i]).name
-          : name.trim() || `Player ${i + 1}`,
+          : nameOf(i).trim() || `Player ${i + 1}`,
         bot: bots[i],
       })),
     );
@@ -31,6 +41,14 @@ export const Setup = ({ best, onStart, onRules }) => {
   return (
     <>
       <form className={count > 1 ? "setup compact" : "setup"} onSubmit={start}>
+        <header>
+          <button type="button" className="link" onClick={onSettings}>
+            Settings
+          </button>
+          <button type="button" className="link" onClick={onRules}>
+            Rules
+          </button>
+        </header>
         <div className="poster" aria-hidden="true">
           {[1, 2, 3, 4, 5].map((v) => (
             <div key={v} className={`posterDie p${v}`}>
@@ -41,7 +59,7 @@ export const Setup = ({ best, onStart, onRules }) => {
         <h1>Five Dice 10,000</h1>
         <p className="intro">
           Set scoring dice aside, then bank your points or risk them on another
-          roll. Land on exactly 10,000 to win.
+          roll. {finishText(settings)} to win.
         </p>
 
         <fieldset>
@@ -63,7 +81,7 @@ export const Setup = ({ best, onStart, onRules }) => {
 
         {count > 1 ? (
           <div className="names">
-            {names.slice(0, count).map((name, i) => (
+            {names.slice(0, count).map((_, i) => (
               <div key={i} className="row">
                 {bots[i] ? (
                   <button
@@ -89,11 +107,13 @@ export const Setup = ({ best, onStart, onRules }) => {
                       id={`player-${i + 1}`}
                       aria-label={`Name of player ${i + 1}`}
                       placeholder={`Player ${i + 1}`}
-                      value={name}
-                      maxLength={12}
+                      value={nameOf(i)}
+                      maxLength={MAX_NAME}
                       autoComplete="off"
                       onChange={(e) =>
-                        setNames(replaceAt(names, i, e.target.value))
+                        i === 0
+                          ? onName(e.target.value)
+                          : setNames(replaceAt(names, i, e.target.value))
                       }
                     />
                     {i > 0 && (
@@ -118,10 +138,11 @@ export const Setup = ({ best, onStart, onRules }) => {
           </p>
         )}
 
+        {house.length > 0 && (
+          <p className="note">House rules: {house.join(", ")}.</p>
+        )}
+
         <div className="actions">
-          <button type="button" className="quiet" onClick={onRules}>
-            Rules
-          </button>
           <button type="submit" className="main">
             Start game
           </button>

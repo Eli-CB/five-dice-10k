@@ -14,7 +14,10 @@ const SCORES = [
   [[2, 3, 4, 5, 6], "500", "Five in a row"],
 ];
 
-export const RulesSheet = ({ onClose }) => (
+const fmt = (n) => n.toLocaleString("en-US");
+
+// Describes the rules of the game being played, or of the next one.
+export const RulesSheet = ({ rules, onClose }) => (
   <Sheet label="Rules" onClose={onClose}>
     <h2>How to play</h2>
     <ul>
@@ -22,13 +25,29 @@ export const RulesSheet = ({ onClose }) => (
       <li>Bank your points, or roll the dice you have left.</li>
       <li>A roll that scores nothing loses the whole turn.</li>
       <li>Score with all five and you get all five back.</li>
-      <li>
-        You need exactly 10,000. Dice that would take you past it don't count.
-      </li>
-      <li>
-        With 2 or more players, you can steal: start from the points the last
-        player banked and roll the dice they left. They keep their points.
-      </li>
+      {rules.exact ? (
+        <li>
+          You need exactly {fmt(rules.target)}. Dice that would take you past it
+          don't count.
+        </li>
+      ) : (
+        <li>The first to reach or pass {fmt(rules.target)} wins.</li>
+      )}
+      {rules.opening > 0 && (
+        <li>
+          While your score is 0, you need {fmt(rules.opening)} in one turn
+          before you can bank.
+        </li>
+      )}
+      {rules.steal !== "off" && (
+        <li>
+          With 2 or more players, you can steal: start from the points the last
+          player banked and roll the dice they left.{" "}
+          {rules.steal === "keep"
+            ? "They keep their points."
+            : "If you bank it, they lose those points."}
+        </li>
+      )}
       <li>Bots roll the same fair dice as you and follow the same rules.</li>
     </ul>
     <h2>What scores</h2>

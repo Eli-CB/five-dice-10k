@@ -2,8 +2,11 @@ import { botAction } from "./bot";
 import { newGame, reducer, rollValues } from "./game";
 
 // Plays a full game; throws when a bot tries something illegal.
-export function playOut(ids, first = 0, onStep = () => {}) {
-  let s = newGame(ids.map((bot) => ({ name: bot, bot })));
+export function playOut(ids, first = 0, onStep = () => {}, rules) {
+  let s = newGame(
+    ids.map((bot) => ({ name: bot, bot })),
+    rules,
+  );
   s.current = first;
   let steps = 0;
   while (s.phase !== "won") {

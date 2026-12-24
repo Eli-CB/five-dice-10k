@@ -1,7 +1,7 @@
 // Game state and turn flow as a pure reducer. Dice values are passed in with
 // the action, so every situation can be reproduced in a test.
 import {
-  TARGET,
+  DEFAULT_RULES,
   DICE_COUNT,
   bestOption,
   scoreSelection,
@@ -16,11 +16,12 @@ export const rollValues = (count) =>
 // phase: "ready"  - waiting for the first roll of a turn
 //        "choose" - dice are on the table, player sets scoring ones aside
 //        "bust"   - the roll scored nothing, turn points are lost
-//        "won"    - somebody landed on exactly 10,000
+//        "won"    - somebody finished
 // Players are given as { name, bot }, where bot is an id from roster.js or
 // false for a person.
-export function newGame(players) {
+export function newGame(players, rules = DEFAULT_RULES) {
   return {
+    rules,
     phase: "ready",
     players: players.map(({ name, bot = false }) => ({
       name,
@@ -32,7 +33,8 @@ export function newGame(players) {
     turnPoints: 0, // set aside on earlier rolls this turn, not yet banked
     table: [], // dice just rolled: { value, picked }
     kept: [], // values set aside since the last fresh five
-    offer: null, // { from, points, dice } the next player may steal
+    offer: null, // { from, player, points, dice, kept } up for stealing
+    stolen: null, // { player, points } when this turn began with a steal
     rolls: 0,
     lost: 0, // points lost to the latest bust
     last: null, // how the previous turn ended: { player, type, points }
@@ -41,8 +43,16 @@ export function newGame(players) {
 
 export const currentPlayer = (state) => state.players[state.current];
 
+// Games saved before there were house rules don't have any.
+export const rulesOf = (state) => state.rules || DEFAULT_RULES;
+
+// Points still needed to finish, counting what is at stake this turn.
+export const pointsToGo = (state) =>
+  rulesOf(state).target - currentPlayer(state).total - state.turnPoints;
+
+// The most a pick may be worth.
 export const roomLeft = (state) =>
-  TARGET - currentPlayer(state).total - state.turnPoints;
+  rulesOf(state).exact ? pointsToGo(state) : Infinity;
 
 export const pickedPoints = (state) =>
   scoreSelection(state.table.filter((d) => d.picked).map((d) => d.value));
@@ -62,7 +72,7 @@ export function usableDice(state) {
   const usable = new Set();
   scoringOptions(
     state.table.map((d) => d.value),
-    roomLeft(state)
+    roomLeft(state),
   ).forEach((option) => option.indexes.forEach((i) => usable.add(i)));
   return usable;
 }
@@ -76,15 +86,23 @@ export function nextRollCount(state) {
 
 export const canSteal = (state) => state.phase === "ready" && !!state.offer;
 
+const finishes = (state) => pickedPoints(state) >= pointsToGo(state);
+
+// False while a player at 0 has not made the opening score in this turn.
+export const isOpen = (state) =>
+  currentPlayer(state).total > 0 ||
+  finishes(state) ||
+  state.turnPoints + pickedPoints(state) >= rulesOf(state).opening;
+
 export const canBank = (state) =>
-  state.phase === "choose" && pickIsLegal(state);
+  state.phase === "choose" && pickIsLegal(state) && isOpen(state);
 
 export const canRoll = (state) =>
   state.phase === "ready" ||
   (state.phase === "choose" &&
     pickIsLegal(state) &&
-    // At exactly 10,000 any further roll could only bust.
-    pickedPoints(state) < roomLeft(state));
+    // With enough to finish, a further roll could only lose it.
+    !finishes(state));
 
 function land(state, values) {
   const next = {
@@ -112,11 +130,13 @@ const withPlayer = (state, change) =>
 
 const passTurn = (state, offer, last) => {
   const current = (state.current + 1) % state.players.length;
+  const { target, exact, steal } = rulesOf(state);
   const reachable =
     offer &&
+    steal !== "off" &&
     state.players.length > 1 &&
     // Stealing means rolling at least once more, so there has to be room.
-    state.players[current].total + offer.points < TARGET;
+    (!exact || state.players[current].total + offer.points < target);
   return {
     ...state,
     phase: "ready",
@@ -126,6 +146,7 @@ const passTurn = (state, offer, last) => {
     kept: [],
     lost: 0,
     last: { player: state.current, ...last },
+    stolen: null,
     offer: reachable ? offer : null,
   };
 };
@@ -133,7 +154,7 @@ const passTurn = (state, offer, last) => {
 export function reducer(state, action) {
   switch (action.type) {
     case "new":
-      return newGame(action.players);
+      return newGame(action.players, action.rules);
 
     case "leave":
       return null;
@@ -145,7 +166,7 @@ export function reducer(state, action) {
       return {
         ...state,
         table: state.table.map((d, i) =>
-          i === action.index ? { ...d, picked: !d.picked } : d
+          i === action.index ? { ...d, picked: !d.picked } : d,
         ),
       };
 
@@ -153,7 +174,7 @@ export function reducer(state, action) {
       if (state.phase !== "choose") return state;
       const best = bestOption(
         state.table.map((d) => d.value),
-        roomLeft(state)
+        roomLeft(state),
       );
       return withPicked(state, best.indexes);
     }
@@ -179,28 +200,43 @@ export function reducer(state, action) {
           turnPoints: state.turnPoints + pickedPoints(state),
           kept: allUsed ? [] : [...state.kept, ...picked],
         },
-        values
+        values,
       );
     }
 
     case "steal": {
       if (!canSteal(state)) return state;
-      const { points, dice, kept } = state.offer;
+      const { player, points, dice, kept } = state.offer;
       return land(
-        { ...state, turnPoints: points, kept, offer: null },
-        action.values.slice(0, dice)
+        {
+          ...state,
+          turnPoints: points,
+          kept,
+          offer: null,
+          stolen: { player, points },
+        },
+        action.values.slice(0, dice),
       );
     }
 
     case "bank": {
       if (!canBank(state)) return state;
       const points = state.turnPoints + pickedPoints(state);
+      const { target, steal } = rulesOf(state);
       const players = withPlayer(state, (p) => ({
         ...p,
         total: p.total + points,
         turns: p.turns + 1,
       }));
-      if (players[state.current].total === TARGET) {
+      if (steal === "take" && state.stolen) {
+        const { player, points: taken } = state.stolen;
+        const victim = players[player];
+        players[player] = {
+          ...victim,
+          total: Math.max(0, victim.total - taken),
+        };
+      }
+      if (players[state.current].total >= target) {
         return { ...state, players, phase: "won", turnPoints: 0 };
       }
       const picked = state.table.filter((d) => d.picked).map((d) => d.value);
@@ -209,11 +245,12 @@ export function reducer(state, action) {
         { ...state, players },
         {
           from: currentPlayer(state).name,
+          player: state.current,
           points,
           dice: nextRollCount(state),
           kept: allUsed ? [] : [...state.kept, ...picked],
         },
-        { type: "bank", points }
+        { type: "bank", points },
       );
     }
 

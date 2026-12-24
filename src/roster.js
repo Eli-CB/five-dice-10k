@@ -90,7 +90,7 @@ export const ROSTER = [
       bust: ["My fortune! Gone!", "I demand a recount."],
       theyBust: ["Careless with money, are we?"],
       theyBank: ["I want that."],
-      win: ["All 10,000. Mine."],
+      win: ["All of it. Mine."],
       lose: ["Impossible. Check the vault!"],
     },
   },
@@ -167,7 +167,7 @@ export const ROSTER = [
     level: "Expert",
     rating: 1460,
     style: "master",
-    bio: "Plans every turn around landing on 10,000 and leaves you scraps.",
+    bio: "Plans every turn around the finish and leaves you scraps.",
     lines: {
       hello: ["You may roll first. Enjoy it."],
       start: ["Observe.", "The throne rolls."],

@@ -3,6 +3,14 @@
 export const TARGET = 10000;
 export const DICE_COUNT = 5;
 
+// House rules. A game keeps the ones it was started with.
+export const DEFAULT_RULES = {
+  target: TARGET,
+  exact: true, // land on the target exactly, or reach or pass it
+  steal: "keep", // "off", "keep" (banker keeps the points) or "take"
+  opening: 0, // points needed in one turn while your score is still 0
+};
+
 const tripleValue = (face) => (face === 1 ? 1000 : face * 100);
 
 // Every way a group of dice can score, as { faces, points }.
@@ -94,6 +102,46 @@ export function bestOption(dice, limit = Infinity) {
         option.indexes.length < best.indexes.length)
         ? option
         : best,
-    null
+    null,
   );
+}
+
+// Every distinct roll of `count` dice, as { dice, chance }.
+const rollCache = [];
+export function distinctRolls(count) {
+  if (!rollCache[count]) {
+    const seen = new Map();
+    const total = 6 ** count;
+    for (let n = 0; n < total; n++) {
+      const dice = [];
+      for (let i = 0, rest = n; i < count; i++, rest = Math.floor(rest / 6)) {
+        dice.push((rest % 6) + 1);
+      }
+      const key = dice.sort().join("");
+      if (!seen.has(key)) seen.set(key, { dice, ways: 0 });
+      seen.get(key).ways++;
+    }
+    rollCache[count] = [...seen.values()].map(({ dice, ways }) => ({
+      dice,
+      chance: ways / total,
+    }));
+  }
+  return rollCache[count];
+}
+
+// Chance that a roll of `count` dice has nothing worth up to `limit`.
+const bustCache = new Map();
+export function bustChance(count, limit = Infinity) {
+  const key = `${count}:${limit}`;
+  if (!bustCache.has(key)) {
+    bustCache.set(
+      key,
+      distinctRolls(count).reduce(
+        (sum, { dice, chance }) =>
+          bestOption(dice, limit) ? sum : sum + chance,
+        0,
+      ),
+    );
+  }
+  return bustCache.get(key);
 }
