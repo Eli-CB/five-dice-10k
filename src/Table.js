@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { botAction } from "./bot";
+import { BotFace } from "./BotFace";
 import { DieFace } from "./Die";
 import {
   canBank,
@@ -15,12 +16,13 @@ import {
   usableDice,
 } from "./game";
 import { DICE_COUNT, TARGET } from "./rules";
+import { speech } from "./speech";
 
 const fmt = (n) => n.toLocaleString("en-US");
 const diceWord = (n) => `${n} ${n === 1 ? "die" : "dice"}`;
 
 // How long a bot's step stays on screen, in milliseconds.
-const BOT_PACE = { ready: 1100, choose: 1100, picked: 1300, bust: 1700 };
+const BOT_PACE = { ready: 1500, choose: 1200, picked: 1700, bust: 1900 };
 const BOT_FAST = 150;
 
 // `turns` counts finished turns, so add the one still being played.
@@ -84,6 +86,7 @@ const Players = ({ state }) => (
   <ol className={`players n${state.players.length}`}>
     {state.players.map((p, i) => (
       <li key={i} aria-current={i === state.current ? "true" : undefined}>
+        {p.bot && <BotFace id={p.bot} />}
         <span className="who">
           {state.players.length === 1 ? `Turn ${turnNumber(state)}` : p.name}
         </span>
@@ -96,6 +99,13 @@ const Players = ({ state }) => (
   </ol>
 );
 
+const Bubble = ({ bot, mood, line }) => (
+  <p className="bubble">
+    <BotFace id={bot.id} mood={mood} />
+    <q>{line}</q>
+  </p>
+);
+
 export const Table = ({ state, best, dispatch, onRules, paused }) => {
   const [leaving, setLeaving] = useState(false);
   const [fast, setFast] = useState(false);
@@ -105,6 +115,7 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
   const picked = phase === "choose" ? pickedPoints(state) : 0;
   const turnPoints = state.turnPoints + (pickIsLegal(state) ? picked : 0);
   const solo = state.players.length === 1;
+  const said = speech(state);
   const shown = phase === "won" ? TARGET : turnPoints;
 
   const roll = () => dispatch({ type: "roll", values: rollValues(DICE_COUNT) });
@@ -197,6 +208,8 @@ export const Table = ({ state, best, dispatch, onRules, paused }) => {
             {message(state, best)}
           </span>
         </p>
+
+        {said && <Bubble {...said} />}
 
         {botTurn && (
           <button

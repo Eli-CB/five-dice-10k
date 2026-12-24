@@ -1,6 +1,7 @@
 // Saved in the browser so a locked phone or a refresh does not lose the game.
 // Storage can be missing or blocked, in which case the game just isn't saved.
 const GAME_KEY = "five-dice-10k:game:v1";
+const BEATEN_KEY = "five-dice-10k:beaten-bots";
 const BEST_KEY = "five-dice-10k:best-solo-turns";
 
 function read(key) {
@@ -27,6 +28,13 @@ export const loadGame = () => {
     : null;
 };
 export const saveGame = (game) => write(GAME_KEY, game);
+
+// Ids of the bots a person has beaten on this device.
+export const loadBeaten = () => {
+  const ids = read(BEATEN_KEY);
+  return Array.isArray(ids) ? ids : [];
+};
+export const saveBeaten = (ids) => write(BEATEN_KEY, ids);
 
 export const loadBest = () => {
   const best = read(BEST_KEY);

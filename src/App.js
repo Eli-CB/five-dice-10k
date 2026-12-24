@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useReducer, useState } from "react";
 import { reducer } from "./game";
-import { loadBest, loadGame, saveBest, saveGame } from "./storage";
+import { ROSTER } from "./roster";
+import {
+  loadBeaten,
+  loadBest,
+  loadGame,
+  saveBeaten,
+  saveBest,
+  saveGame,
+} from "./storage";
 import { RulesSheet } from "./RulesSheet";
 import { Setup } from "./Setup";
 import { Table } from "./Table";
@@ -27,6 +35,18 @@ const App = () => {
       saveBest(newBest);
     }
   }, [newBest, best]);
+
+  // Every bot at the table counts as beaten when a person wins.
+  useEffect(() => {
+    if (!game || game.phase !== "won" || game.players[game.current].bot) return;
+    const ids = game.players.map((p) => p.bot);
+    const beaten = loadBeaten();
+    saveBeaten(
+      ROSTER.map((b) => b.id).filter(
+        (id) => ids.includes(id) || beaten.includes(id)
+      )
+    );
+  }, [game]);
 
   return (
     <>

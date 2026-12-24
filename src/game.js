@@ -17,7 +17,8 @@ export const rollValues = (count) =>
 //        "choose" - dice are on the table, player sets scoring ones aside
 //        "bust"   - the roll scored nothing, turn points are lost
 //        "won"    - somebody landed on exactly 10,000
-// Players are given as { name, bot }.
+// Players are given as { name, bot }, where bot is an id from roster.js or
+// false for a person.
 export function newGame(players) {
   return {
     phase: "ready",
@@ -34,6 +35,7 @@ export function newGame(players) {
     offer: null, // { from, points, dice } the next player may steal
     rolls: 0,
     lost: 0, // points lost to the latest bust
+    last: null, // how the previous turn ended: { player, type, points }
   };
 }
 
@@ -108,7 +110,7 @@ const withPicked = (state, indexes) => ({
 const withPlayer = (state, change) =>
   state.players.map((p, i) => (i === state.current ? change(p) : p));
 
-const passTurn = (state, offer) => {
+const passTurn = (state, offer, last) => {
   const current = (state.current + 1) % state.players.length;
   const reachable =
     offer &&
@@ -123,6 +125,7 @@ const passTurn = (state, offer) => {
     table: [],
     kept: [],
     lost: 0,
+    last: { player: state.current, ...last },
     offer: reachable ? offer : null,
   };
 };
@@ -209,12 +212,15 @@ export function reducer(state, action) {
           points,
           dice: nextRollCount(state),
           kept: allUsed ? [] : [...state.kept, ...picked],
-        }
+        },
+        { type: "bank", points }
       );
     }
 
     case "next":
-      return state.phase === "bust" ? passTurn(state, null) : state;
+      return state.phase === "bust"
+        ? passTurn(state, null, { type: "bust", points: state.lost })
+        : state;
 
     default:
       return state;

@@ -74,6 +74,11 @@ input:focus-visible,
   text-underline-offset: 4px;
 }
 
+.botFace {
+  display: block;
+  width: 100%;
+}
+
 /* Dice */
 
 .face {
@@ -242,9 +247,40 @@ legend {
   flex: 1;
 }
 
-.kind {
-  flex: 0 0 164px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.seat {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 4px 14px 4px 8px;
+  border-radius: 12px;
+  background: var(--deep);
+  text-align: left;
+}
+
+.seat .botFace {
+  flex: 0 0 46px;
+}
+
+.seat span {
+  flex: 1;
+}
+
+.seat b,
+.seat small {
+  display: block;
+  line-height: 1.25;
+}
+
+.seat small {
+  color: var(--cream);
+  font-size: 14px;
+}
+
+.seat u {
+  font-size: 15px;
+  text-underline-offset: 4px;
 }
 
 .names .row > input {
@@ -286,8 +322,9 @@ header {
 }
 
 .n1 { grid-template-columns: minmax(0, 1fr); }
-.n2, .n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 
 .players li {
   display: flex;
@@ -316,6 +353,55 @@ header {
 
 .players strong {
   font-size: 19px;
+}
+
+/* With company, the name goes above the score so both always fit. */
+.players:not(.n1) li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-content: stretch;
+  column-gap: 0;
+  padding: 6px 10px 8px;
+}
+
+.players:not(.n1) .who,
+.players:not(.n1) strong {
+  grid-column: 2;
+  grid-row: 1;
+  line-height: 1.2;
+}
+
+.players:not(.n1) strong {
+  grid-row: 2;
+}
+
+.players:not(.n1) .track {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.players .botFace {
+  grid-area: 1 / 1 / 3 / 2;
+  width: 36px;
+  margin-right: 10px;
+}
+
+.n3 .botFace,
+.n4 .botFace {
+  display: none;
+}
+
+.players.n4 li {
+  padding: 7px 7px 9px;
+}
+
+.n4 .who {
+  font-size: 13px;
+}
+
+.players.n4 strong {
+  font-size: 15px;
 }
 
 .track {
@@ -446,7 +532,7 @@ header {
 footer {
   display: flex;
   flex-direction: column;
-  min-height: 166px;
+  min-height: 172px;
 }
 
 footer .actions {
@@ -477,9 +563,66 @@ footer .actions {
   font-size: 17px;
 }
 
+.bubble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+
+.bubble .botFace {
+  flex: 0 0 50px;
+  height: 53px;
+}
+
+.bubble q {
+  position: relative;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  line-height: 1.25;
+  quotes: none;
+}
+
+.bubble q::before {
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 7px);
+  border: 7px solid transparent;
+  border-left-width: 0;
+  border-right-color: var(--white);
+  content: "";
+}
+
 .best {
   align-self: center;
   margin-bottom: 6px;
+}
+
+@media (max-height: 600px) {
+  .tray {
+    margin: 10px 0 8px;
+    padding: 12px 12px 6px;
+  }
+
+  .points {
+    padding-top: 2px;
+  }
+
+  .points strong {
+    font-size: 30px;
+  }
+
+  .die,
+  .slot {
+    width: min(23%, 10vh, 104px);
+  }
+
+  .dice {
+    padding: 6px 0;
+  }
 }
 
 /* Rules and confirm */
@@ -551,6 +694,64 @@ footer .actions {
 
 .sheet .face .edge {
   fill: var(--red);
+}
+
+.sheet h3 {
+  margin-top: 18px;
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  margin-bottom: 8px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 16px;
+  background: #fbe9e5;
+  text-align: left;
+}
+
+.card .botFace {
+  flex: 0 0 68px;
+}
+
+.card span {
+  flex: 1;
+}
+
+.card b {
+  font-size: 18px;
+}
+
+.card em {
+  margin-left: 4px;
+  color: var(--red);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.card i {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--blue);
+  color: var(--white);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.card[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--blue);
+}
+
+.card:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .sheet .actions {

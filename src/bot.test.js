@@ -1,7 +1,10 @@
-import { botAction, rollValue } from "./bot";
-import { canRoll, canSteal, newGame, reducer, rollValues } from "./game";
+import { STYLES, botAction, rollValue } from "./bot";
+import { newGame, reducer } from "./game";
+import { playOut } from "./playOut.testutil";
+import { LEVELS, ROSTER, botById } from "./roster";
+import { speech } from "./speech";
 
-const player = (total, bot = true) => ({ name: "P", bot, total, turns: 0 });
+const player = (total, bot = "prof") => ({ name: "P", bot, total, turns: 0 });
 const ready = (total, offer = null) => ({
   ...newGame([{ name: "Bot", bot: true }, { name: "Eve" }]),
   players: [player(total), player(0, false)],
@@ -46,30 +49,71 @@ test("moves on after a bust and stops when the game is won", () => {
   expect(botAction({ ...ready(10000), phase: "won" })).toBeNull();
 });
 
-test("beats a player who always takes the top score and banks at 300", () => {
-  const simple = (s) => {
-    if (s.phase === "ready") return { type: canSteal(s) ? "steal" : "roll" };
-    if (s.phase === "bust") return { type: "next" };
-    if (!s.table.some((d) => d.picked)) return { type: "pickBest" };
-    const banked = reducer(s, { type: "bank" });
-    const gain = banked.players[s.current].total - s.players[s.current].total;
-    return { type: gain < 300 && canRoll(s) ? "roll" : "bank" };
-  };
-  const games = 300;
-  let wins = 0;
-  for (let g = 0; g < games; g++) {
-    let s = newGame([{ name: "A", bot: true }, { name: "B" }]);
-    s.current = g % 2;
-    let steps = 0;
-    while (s.phase !== "won") {
-      if (++steps > 20000) throw new Error("game never ended");
-      const action = s.players[s.current].bot ? botAction(s) : simple(s);
-      const next = reducer(s, { ...action, values: rollValues(5) });
-      // every action the bot picks has to be a legal one
-      if (next === s) throw new Error(`ignored: ${JSON.stringify(action)}`);
-      s = next;
-    }
-    if (s.current === 0) wins++;
+test("bots in games saved before there were characters still play", () => {
+  const s = roll(
+    { ...ready(0), players: [player(0, true), player(0)] },
+    1,
+    1,
+    2,
+    3,
+    3,
+  );
+  expect(botAction(s).type).toBe("pick");
+  expect(botById(true).id).toBe("prof");
+});
+
+test("one well-played turn is worth exactly one turn, from any distance", () => {
+  for (const room of [50, 100, 450, 1000, 3350, 7000, 10000]) {
+    expect(rollValue(room, 0, 5, "finish")).toBeCloseTo(1, 3);
   }
-  expect(wins / games).toBeGreaterThan(0.5);
+});
+
+describe("playstyles", () => {
+  const offer = (points, dice) => ({ from: "Eve", points, dice, kept: [] });
+  const at = (style, points, ...dice) => {
+    let s = { ...roll(ready(0), ...dice), turnPoints: points };
+    s = reducer(s, botAction(s, style));
+    return botAction(s, style).type;
+  };
+
+  test("the gambler rolls where the careful one banks", () => {
+    expect(at("gambler", 300, 1, 2, 3, 3, 6)).toBe("roll");
+    expect(at("careful", 300, 1, 2, 3, 3, 6)).toBe("bank");
+  });
+
+  test("the thief steals anything, the careful one nothing", () => {
+    expect(botAction(ready(0, offer(50, 1)), "thief").type).toBe("steal");
+    expect(botAction(ready(0, offer(5000, 5)), "careful").type).toBe("roll");
+  });
+
+  test("the drill sergeant goes by the number of dice left", () => {
+    expect(at("drill", 2000, 1, 2, 3, 3, 6)).toBe("roll");
+    expect(at("drill", 0, 2, 2, 2, 3, 4)).toBe("bank");
+  });
+
+  test("the hoarder banks from 500", () => {
+    expect(at("hoarder", 0, 4, 4, 4, 2, 3)).toBe("roll");
+    expect(at("hoarder", 0, 6, 6, 6, 2, 3)).toBe("bank");
+  });
+});
+
+test("every character finishes games and always has something to say", () => {
+  const ids = ROSTER.map((b) => b.id);
+  for (let g = 0; g < 24; g++) {
+    const seats = [0, 1, 3, 6].map((i) => ids[(g + i) % ids.length]);
+    playOut(seats, 0, (s) => {
+      const said = speech(s);
+      if (!said || !said.line) throw new Error(`silent at ${s.phase}`);
+    });
+  }
+});
+
+test("the roster is in order and complete", () => {
+  const ratings = ROSTER.map((b) => b.rating);
+  expect(ratings).toEqual([...ratings].sort((a, b) => a - b));
+  ROSTER.forEach((b) => {
+    expect(STYLES[b.style]).toBeDefined();
+    expect(LEVELS).toContain(b.level);
+    expect(Object.keys(b.lines)).toEqual(Object.keys(ROSTER[0].lines));
+  });
 });
