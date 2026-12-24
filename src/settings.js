@@ -98,7 +98,7 @@ export const GROUPS = [
     settings: [
       {
         key: "theme",
-        label: "Table",
+        label: "Box",
         value: "red",
         look: "swatch",
         ...choice(

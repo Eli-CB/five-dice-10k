@@ -4,8 +4,8 @@ import {
   canSteal,
   newGame,
   nextRollCount,
-  pickIsInvalid,
   reducer,
+  rollValues,
   usableDice,
 } from "./game";
 import { DEFAULT_RULES, TARGET } from "./rules";
@@ -14,7 +14,7 @@ const people = (...names) => names.map((name) => ({ name }));
 const play = (state, ...actions) => actions.reduce(reducer, state);
 const roll = (...values) => ({ type: "roll", values });
 const steal = (...values) => ({ type: "steal", values });
-const pick = (index) => ({ type: "toggle", index });
+const pick = (index) => ({ type: "tap", index });
 const bank = { type: "bank" };
 const next = { type: "next" };
 
@@ -41,9 +41,6 @@ test("needs a scoring pick before rolling again or banking", () => {
   expect(canRoll(s)).toBe(false);
   expect(canBank(s)).toBe(false);
   expect(reducer(s, bank)).toBe(s);
-  const partial = play(s, pick(1));
-  expect(pickIsInvalid(partial)).toBe(true);
-  expect(canBank(partial)).toBe(false);
 });
 
 test("dice that cannot score cannot be picked", () => {
@@ -167,5 +164,39 @@ describe("house rules", () => {
     expect(canBank(play(start(rules, 50), roll(1, 2, 3, 3, 6), pick(0)))).toBe(
       true,
     );
+  });
+});
+
+describe("tapping dice", () => {
+  const picked = (s) => s.table.map((d, i) => (d.picked ? i : "")).join("");
+  const after = (dice, ...taps) =>
+    picked(play(newGame(people("A")), roll(...dice), ...taps.map(pick)));
+
+  test("dice that only score together are picked and dropped together", () => {
+    expect(after([1, 2, 2, 2, 6], 2)).toBe("123");
+    expect(after([1, 2, 2, 2, 6], 2, 0)).toBe("0123");
+    expect(after([1, 2, 2, 2, 6], 2, 0, 3)).toBe("0");
+    expect(after([2, 3, 4, 5, 2], 1)).toBe("0123");
+  });
+
+  test("four of a kind can be cut back to three, but not to two", () => {
+    expect(after([4, 4, 4, 4, 6], 0)).toMatch(/^0..$/);
+    expect(after([4, 4, 4, 4, 6], 0, 3)).toBe("0123");
+    expect(after([4, 4, 4, 4, 6], 0, 3, 1)).toBe("023");
+  });
+
+  test("a die without room to join starts a new pick", () => {
+    const s = play(withTotals(9900), roll(1, 5, 5, 3, 3), pick(0), pick(1));
+    expect(picked(s)).toBe("1");
+  });
+
+  test("whatever is tapped, the pick is empty or scores", () => {
+    for (let n = 0; n < 400; n++) {
+      let s = play(newGame(people("A")), roll(...rollValues(5)));
+      for (let t = 0; t < 6 && s.phase === "choose"; t++) {
+        s = play(s, pick(Math.floor(Math.random() * 5)));
+        if (picked(s) !== "" && !canBank(s)) throw new Error(picked(s));
+      }
+    }
   });
 });

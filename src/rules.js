@@ -57,27 +57,56 @@ function without(dice, faces) {
 
 const scoreCache = new Map();
 
-// Best score for a set of dice where EVERY die has to count.
-// Returns 0 when any die would be left over.
-export function scoreSelection(dice) {
+// The best way to score a set of dice where EVERY die has to count, as
+// { points, parts }. No points means some die would be left over.
+function score(dice) {
   const key = [...dice].sort().join("");
   if (!scoreCache.has(key)) scoreCache.set(key, computeScore(dice));
   return scoreCache.get(key);
 }
 
 function computeScore(dice) {
-  let best = 0;
-  for (const { faces, points } of COMBOS) {
-    const rest = without(dice, faces);
+  let best = { points: 0, parts: [] };
+  for (const combo of COMBOS) {
+    const rest = without(dice, combo.faces);
     if (!rest) continue;
-    if (rest.length === 0) {
-      best = Math.max(best, points);
-    } else {
-      const restScore = scoreSelection(rest);
-      if (restScore > 0) best = Math.max(best, points + restScore);
+    const other = rest.length === 0 ? { points: 0, parts: [] } : score(rest);
+    if (rest.length > 0 && other.points === 0) continue;
+    const points = combo.points + other.points;
+    if (points > best.points) {
+      best = { points, parts: [combo, ...other.parts] };
     }
   }
   return best;
+}
+
+export const scoreSelection = (dice) => score(dice).points;
+
+const COUNT_WORDS = ["", "one", "two", "three", "four", "five"];
+
+// Says what a scoring set of dice is made of, such as "three 2s and one 1".
+export function explain(dice) {
+  const singles = {};
+  const names = [];
+  [...score(dice).parts]
+    .sort((a, b) => b.points - a.points)
+    .forEach(({ faces }) => {
+      const kinds = new Set(faces).size;
+      if (faces.length === 1) {
+        singles[faces[0]] = (singles[faces[0]] || 0) + 1;
+      } else if (kinds === 1) {
+        names.push(`${COUNT_WORDS[faces.length]} ${faces[0]}s`);
+      } else {
+        names.push(
+          kinds === 2 ? "full house" : `${COUNT_WORDS[faces.length]} in a row`,
+        );
+      }
+    });
+  [1, 5].forEach((face) => {
+    const n = singles[face];
+    if (n) names.push(`${COUNT_WORDS[n]} ${face}${n > 1 ? "s" : ""}`);
+  });
+  return names.join(" and ");
 }
 
 // Every group of dice that could be set aside from this roll without going

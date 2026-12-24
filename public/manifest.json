@@ -3,18 +3,19 @@
   "name": "Five Dice 10,000",
   "icons": [
     {
-      "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
     },
     {
-      "src": "red-dice-six-faces-six.png",
+      "src": "icon-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any maskable"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#a60b0b",
-  "background_color": "#a60b0b"
+  "theme_color": "#b81f14",
+  "background_color": "#b81f14"
 }

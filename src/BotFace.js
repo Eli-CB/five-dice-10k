@@ -176,8 +176,26 @@ export const BotFace = ({ id, mood = "calm" }) => {
   const eyeY = mood === "think" ? 53 : 57;
   return (
     <svg className="botFace" viewBox="0 -4 100 106" aria-hidden="true">
-      <rect x="12" y="24" width="76" height="78" rx="18" fill={look.edge} />
-      <rect x="12" y="24" width="76" height="71" rx="18" fill={look.top} />
+      <rect
+        x="12"
+        y="24"
+        width="76"
+        height="76"
+        rx="18"
+        fill={look.edge}
+        stroke={INK}
+        strokeWidth="3"
+      />
+      <rect
+        x="12"
+        y="24"
+        width="76"
+        height="69"
+        rx="18"
+        fill={look.top}
+        stroke={INK}
+        strokeWidth="3"
+      />
       {look.wear}
       <circle cx="35" cy={eyeY} r="6.5" fill={INK} />
       <circle cx="65" cy={eyeY} r="6.5" fill={INK} />

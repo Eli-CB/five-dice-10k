@@ -56,6 +56,9 @@ The settings menu can change these for the next game:
 
 Bots follow whichever rules are chosen. Their ratings were measured with the usual rules. The best solo result is kept separately for each set of rules.
 
+### The Look:
+The game is dressed as a vintage matchbox. The start screen is the printed label, the dice sit in the cardboard drawer, and Roll is the striker strip. The match beside the score is as long as the number of dice you would roll next, so a short match means a risky roll. Colors live in `src/index.css`, everything else in `src/App.css`.
+
 ### Other Settings:
 The menu also covers bot speed and chatter, showing the chance to bust, table colors, dice styles, numbers instead of dots, sound, vibration and more. All settings are defined in `src/settings.js`, which the menu is built from, and are saved in the browser.
 

@@ -1,9 +1,11 @@
 // Saved in the browser so a locked phone or a refresh does not lose the game.
 // Storage can be missing or blocked, in which case the game just isn't saved.
 import { DEFAULT_RULES } from "./rules";
+import { ROSTER } from "./roster";
 import { cleanSettings } from "./settings";
 
 const SETTINGS_KEY = "five-dice-10k:settings:v1";
+const SEATS_KEY = "five-dice-10k:seats:v1";
 const GAME_KEY = "five-dice-10k:game:v1";
 const BEATEN_KEY = "five-dice-10k:beaten-bots";
 const BEST_KEY = "five-dice-10k:best-solo-turns";
@@ -87,3 +89,26 @@ export function clearRecords() {
   write(BEST_KEY, null);
   write(BEATEN_KEY, null);
 }
+
+// Who played last time, so the next game is one tap away.
+const FIRST_SEATS = {
+  count: 1,
+  names: ["", "", "", ""],
+  bots: [false, "dot", "lou", "magpie"],
+};
+
+export function loadSeats() {
+  const saved = read(SEATS_KEY);
+  const isBot = (id) => ROSTER.some((b) => b.id === id);
+  const valid =
+    saved &&
+    [1, 2, 3, 4].includes(saved.count) &&
+    Array.isArray(saved.names) &&
+    saved.names.length === 4 &&
+    saved.names.every((n) => typeof n === "string") &&
+    Array.isArray(saved.bots) &&
+    saved.bots.length === 4 &&
+    saved.bots.every((id, i) => id === false || (i > 0 && isBot(id)));
+  return valid ? saved : FIRST_SEATS;
+}
+export const saveSeats = (seats) => write(SEATS_KEY, seats);

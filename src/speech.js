@@ -21,6 +21,7 @@ function say(state, player, topic) {
   const lines = bot.lines[topic];
   return {
     bot,
+    seat: player,
     mood: MOODS[topic] || "calm",
     line: lines[Math.floor(whim(state, topic) * lines.length)],
   };
@@ -46,7 +47,7 @@ function ownTurnTopic(state) {
   }
 }
 
-// Returns { bot, mood, line }, or null when nobody has anything to say.
+// Returns { bot, seat, mood, line }, or null when nobody has anything to say.
 export function speech(state) {
   const { players, current, phase, last } = state;
   if (phase === "won") {

@@ -57,15 +57,11 @@ export const roomLeft = (state) =>
 export const pickedPoints = (state) =>
   scoreSelection(state.table.filter((d) => d.picked).map((d) => d.value));
 
-const hasPick = (state) => state.table.some((d) => d.picked);
-
 // A pick is legal when every die in it scores and it does not pass 10,000.
 export const pickIsLegal = (state) => {
   const points = pickedPoints(state);
   return points > 0 && points <= roomLeft(state);
 };
-
-export const pickIsInvalid = (state) => hasPick(state) && !pickIsLegal(state);
 
 // Dice that are part of at least one legal pick.
 export function usableDice(state) {
@@ -125,6 +121,29 @@ const withPicked = (state, indexes) => ({
   table: state.table.map((d, i) => ({ ...d, picked: indexes.includes(i) })),
 });
 
+// Which dice are picked after tapping one. Dice that only score together move
+// together, so the pick always scores: adding takes the smallest scoring set
+// that includes the tapped die, removing keeps the largest one without it.
+function pickAfterTap(state, index) {
+  const options = scoringOptions(
+    state.table.map((d) => d.value),
+    roomLeft(state),
+  ).map((o) => o.indexes);
+  const picked = state.table
+    .map((d, i) => (d.picked ? i : -1))
+    .filter((i) => i >= 0);
+  const bySize = (a, b) => a.length - b.length;
+  if (picked.includes(index)) {
+    const smaller = options.filter(
+      (o) => !o.includes(index) && o.every((i) => picked.includes(i)),
+    );
+    return smaller.sort(bySize).pop() || [];
+  }
+  const withIt = options.filter((o) => o.includes(index)).sort(bySize);
+  // If it can't join the current pick (no room left), start over with it.
+  return withIt.find((o) => picked.every((i) => o.includes(i))) || withIt[0];
+}
+
 const withPlayer = (state, change) =>
   state.players.map((p, i) => (i === state.current ? change(p) : p));
 
@@ -159,16 +178,11 @@ export function reducer(state, action) {
     case "leave":
       return null;
 
-    case "toggle":
-      if (state.phase !== "choose" || !usableDice(state).has(action.index)) {
-        return state;
-      }
-      return {
-        ...state,
-        table: state.table.map((d, i) =>
-          i === action.index ? { ...d, picked: !d.picked } : d,
-        ),
-      };
+    case "tap": {
+      if (state.phase !== "choose") return state;
+      const indexes = pickAfterTap(state, action.index);
+      return indexes ? withPicked(state, indexes) : state;
+    }
 
     case "pickBest": {
       if (state.phase !== "choose") return state;

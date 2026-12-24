@@ -2,7 +2,7 @@ import React from "react";
 import { DieFace } from "./Die";
 import { Sheet } from "./Sheet";
 
-const SCORES = [
+export const SCORES = [
   [[1], "100"],
   [[5], "50"],
   [[1, 1, 1], "1,000"],
@@ -21,8 +21,14 @@ export const RulesSheet = ({ rules, onClose }) => (
   <Sheet label="Rules" onClose={onClose}>
     <h2>How to play</h2>
     <ul>
-      <li>Roll, then set aside at least one scoring die or set.</li>
-      <li>Bank your points, or roll the dice you have left.</li>
+      <li>Roll, then keep at least one scoring die or set.</li>
+      <li>
+        Tap a die to keep it. Dice that only score together move together.
+      </li>
+      <li>
+        Bank your points, or roll the dice you have left. The match burns
+        shorter as you run out of dice.
+      </li>
       <li>A roll that scores nothing loses the whole turn.</li>
       <li>Score with all five and you get all five back.</li>
       {rules.exact ? (

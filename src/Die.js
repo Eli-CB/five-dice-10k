@@ -36,21 +36,28 @@ const PIPS = {
   ],
 };
 
+// The drawing itself, on a 100 x 100 square, for use inside another picture.
+export const DieShape = ({ value, numbers }) => (
+  <>
+    <rect className="edge" x="1.5" y="1.5" width="97" height="97" rx="19" />
+    <rect className="top" x="1.5" y="1.5" width="97" height="88" rx="19" />
+    {numbers ? (
+      <text x="50" y="69" textAnchor="middle">
+        {value}
+      </text>
+    ) : (
+      PIPS[value].map(([x, y]) => (
+        <circle key={`${x}${y}`} cx={25 + x * 25} cy={21 + y * 25} r="9.5" />
+      ))
+    )}
+  </>
+);
+
 export const DieFace = ({ value }) => {
   const { numbers } = useSettings();
   return (
     <svg className="face" viewBox="0 0 100 100" aria-hidden="true">
-      <rect className="edge" width="100" height="100" rx="20" />
-      <rect className="top" x="4" y="3" width="92" height="88" rx="17" />
-      {numbers ? (
-        <text x="50" y="70" textAnchor="middle">
-          {value}
-        </text>
-      ) : (
-        PIPS[value].map(([x, y]) => (
-          <circle key={`${x}${y}`} cx={25 + x * 25} cy={22 + y * 25} r="9.5" />
-        ))
-      )}
+      <DieShape value={value} numbers={numbers} />
     </svg>
   );
 };

@@ -28,7 +28,7 @@ function useLook({ theme, dice, motion, side }) {
     root.dataset.dice = dice;
     root.dataset.motion = motion ? "on" : "off";
     root.dataset.side = side;
-    const color = getComputedStyle(root).getPropertyValue("--table").trim();
+    const color = getComputedStyle(root).getPropertyValue("--label").trim();
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta && color) meta.content = color;
   }, [theme, dice, motion, side]);

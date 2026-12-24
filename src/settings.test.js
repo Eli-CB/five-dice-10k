@@ -11,8 +11,10 @@ import {
 import {
   bestFor,
   loadBestScores,
+  loadSeats,
   loadSettings,
   saveBestScores,
+  saveSeats,
   saveSettings,
   withBest,
 } from "./storage";
@@ -54,7 +56,7 @@ test("best solo games are kept per set of rules, old record included", () => {
 test("each change in the game gets the right sound", () => {
   const steps = [
     [{ type: "roll", values: [1, 2, 3, 3, 6] }, "roll"],
-    [{ type: "toggle", index: 0 }, "pick"],
+    [{ type: "tap", index: 0 }, "pick"],
     [{ type: "bank" }, "bank"],
     [{ type: "roll", values: [2, 3, 4, 6, 6] }, "bust"],
     [{ type: "next" }, null],
@@ -67,4 +69,16 @@ test("each change in the game gets the right sound", () => {
   });
   expect(eventBetween(state, { ...state, phase: "won" })).toBe("win");
   expect(eventBetween(state, newGame([{ name: "A" }]))).toBeNull();
+});
+
+test("the last table is remembered, and nonsense is ignored", () => {
+  const seats = {
+    count: 3,
+    names: ["", "Sam", "", ""],
+    bots: [false, false, "sarge", "pip"],
+  };
+  saveSeats(seats);
+  expect(loadSeats()).toEqual(seats);
+  saveSeats({ ...seats, bots: [false, "hal", "sarge", "pip"] });
+  expect(loadSeats().count).toBe(1);
 });

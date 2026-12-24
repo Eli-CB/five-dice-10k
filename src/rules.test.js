@@ -1,6 +1,7 @@
 import {
   bestOption,
   bustChance,
+  explain,
   scoreSelection,
   scoringOptions,
 } from "./rules";
@@ -57,4 +58,16 @@ test("bust chances match counting by hand", () => {
   expect(bustChance(1)).toBeCloseTo(4 / 6); // anything but a 1 or a 5
   expect(bustChance(2)).toBeCloseTo(16 / 36);
   expect(bustChance(1, 50)).toBeCloseTo(5 / 6); // only a 5 fits
+});
+
+test.each([
+  [[1], "one 1"],
+  [[5, 5, 1], "one 1 and two 5s"],
+  [[2, 1, 2, 2], "three 2s and one 1"],
+  [[6, 6, 6, 6, 6], "five 6s"],
+  [[3, 3, 3, 6, 6], "full house"],
+  [[1, 2, 3, 4, 5], "five in a row"],
+  [[5, 2, 3, 4, 5], "four in a row and one 5"],
+])("%p is explained as %p", (dice, words) => {
+  expect(explain(dice)).toBe(words);
 });

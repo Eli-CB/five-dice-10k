@@ -6,6 +6,9 @@ import { ROSTER } from "./roster";
 import { DEFAULTS, GROUPS, MAX_NAME } from "./settings";
 import { clearRecords, loadBeaten, loadBestScores } from "./storage";
 
+const sectionId = (title) =>
+  `settings-${title.toLowerCase().replace(/ /g, "-")}`;
+
 const Choice = ({ setting, value, onChange }) => (
   <fieldset className={`setting look-${setting.look || "plain"}`}>
     <legend>{setting.label}</legend>
@@ -77,7 +80,7 @@ const Records = ({ onClear }) => {
   const best = Object.entries(records.best);
   return (
     <section>
-      <h2>Records</h2>
+      <h2 id={sectionId("Records")}>Records</h2>
       <p>
         {records.beaten} of {ROSTER.length} bots beaten.{" "}
         {best.length === 0
@@ -117,8 +120,24 @@ export const SettingsSheet = ({
 
   return (
     <Sheet label="Settings" onClose={onClose}>
+      <nav className="jump" aria-label="Sections">
+        {["You", ...GROUPS.map((g) => g.title), "Records"].map((title) => (
+          <button
+            key={title}
+            type="button"
+            onClick={() =>
+              document
+                .getElementById(sectionId(title))
+                .scrollIntoView({ block: "start" })
+            }
+          >
+            {title}
+          </button>
+        ))}
+      </nav>
+
       <section>
-        <h2>You</h2>
+        <h2 id={sectionId("You")}>You</h2>
         <label className="setting name">
           <span>
             Your name
@@ -137,7 +156,7 @@ export const SettingsSheet = ({
 
       {GROUPS.map((group) => (
         <section key={group.title}>
-          <h2>{group.title}</h2>
+          <h2 id={sectionId(group.title)}>{group.title}</h2>
           {group.note && <p>{group.note}</p>}
           {group.settings
             .filter((setting) => !setting.needs || setting.needs())
