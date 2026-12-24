@@ -1,115 +1,52 @@
-import React from "react";
-import { Interface } from "./Interface";
-import { YourResult } from "./YourResult";
-import { Scoring } from "./Scoring";
+import React, { useCallback, useEffect, useReducer, useState } from "react";
+import { reducer } from "./game";
+import { loadBest, loadGame, saveBest, saveGame } from "./storage";
+import { RulesSheet } from "./RulesSheet";
+import { Setup } from "./Setup";
+import { Table } from "./Table";
 import "./App.css";
 
-class App extends React.Component {
-  state = {
-    rollsCount: 0,
-    turnsCount: 0,
-    rollScore: 0,
-    turnScore: 0,
-    totalScore: 0,
-    dice1: "",
-    dice2: "",
-    dice3: "",
-    dice4: "",
-    dice5: "",
-    one: 
-      "https://game-icons.net/icons/ffffff/000000/1x1/delapouite/dice-six-faces-one.svg",
-    two:
-      "https://game-icons.net/icons/ffffff/000000/1x1/delapouite/dice-six-faces-two.svg",
-    three:
-      "https://game-icons.net/icons/ffffff/000000/1x1/delapouite/dice-six-faces-three.svg",
-    four:
-      "https://game-icons.net/icons/ffffff/000000/1x1/delapouite/dice-six-faces-four.svg",
-    five:
-      "https://game-icons.net/icons/ffffff/000000/1x1/delapouite/dice-six-faces-five.svg",
-    six:
-      "https://game-icons.net/icons/ffffff/000000/1x1/delapouite/dice-six-faces-six.svg"
-  };
+const App = () => {
+  // No game (null) means the setup screen.
+  const [game, dispatch] = useReducer(reducer, null, loadGame);
+  const [best, setBest] = useState(loadBest);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const openRules = useCallback(() => setRulesOpen(true), []);
+  const closeRules = useCallback(() => setRulesOpen(false), []);
 
-  rollDice = () => {
-    this.setState({
-      // TODO - if a die is selected do not roll 
-      dice1: Math.floor(Math.random() * 6) + 1,
-      dice2: Math.floor(Math.random() * 6) + 1,
-      dice3: Math.floor(Math.random() * 6) + 1,
-      dice4: Math.floor(Math.random() * 6) + 1,
-      dice5: Math.floor(Math.random() * 6) + 1,
-      rollsCount: this.state.rollsCount + 1,
-      turnsCount: this.state.turnsCount,
-      turnScore: this.state.turnScore,
-      totalScore: this.state.totalScore,
-    });
+  useEffect(() => saveGame(game), [game]);
 
-  };
+  const soloTurns =
+    game && game.phase === "won" && game.players.length === 1
+      ? game.players[0].turns
+      : null;
+  const newBest = soloTurns && (!best || soloTurns < best) ? soloTurns : best;
+  useEffect(() => {
+    if (newBest !== best) {
+      setBest(newBest);
+      saveBest(newBest);
+    }
+  }, [newBest, best]);
 
-  updateTurnScore = (score) => {
-    this.state.turnScore = score;
-  };
- 
-  endTurn = () => {
-    this.setState({
-      dice1: Math.floor(Math.random() * 6) + 1,
-      dice2: Math.floor(Math.random() * 6) + 1,
-      dice3: Math.floor(Math.random() * 6) + 1,
-      dice4: Math.floor(Math.random() * 6) + 1,
-      dice5: Math.floor(Math.random() * 6) + 1,
-      rollsCount: this.state.rollsCount + 1,
-      turnsCount: this.state.turnsCount + 1,
-      turnScore: 0,
-      totalScore: this.state.totalScore + this.state.turnScore
-    });
-  };
-
-  overScored = (score) => {
-    this.state.turnScore -= score;
-  }
-
-  clearState = () => {
-    this.setState({
-      dice1: "",
-      dice2: "",
-      dice3: "",
-      dice4: "",
-      dice5: "",
-      rollsCount: 0,
-      turnsCount: 0,
-      turnScore: 0,
-      totalScore: 0
-    });
-  };
-
-  render() {
-    return (
-      <>
-        <Interface
-          rollsCount={this.state.rollsCount}
-          turnsCount={this.state.turnsCount}
-          clearState={this.clearState}
-          rollDice={this.rollDice}
-          endTurn={this.endTurn}
+  return (
+    <>
+      {game ? (
+        <Table
+          state={game}
+          best={newBest}
+          dispatch={dispatch}
+          onRules={openRules}
         />
-        <div className="effects">
-          <YourResult allstates={this.state} />
-        </div>
-        <Scoring
-          totalScore={this.state.totalScore}
-          turnScore={this.state.turnScore}
-          rolledZero={this.rolledZero}
-          updateTurnScore={this.updateTurnScore}
-          overScored={this.overScored}
-          dice1={this.state.dice1}
-          dice2={this.state.dice2}
-          dice3={this.state.dice3}
-          dice4={this.state.dice4}
-          dice5={this.state.dice5}
+      ) : (
+        <Setup
+          best={best}
+          onStart={(names) => dispatch({ type: "new", names })}
+          onRules={openRules}
         />
-      </>
-    );
-  }
-}
+      )}
+      {rulesOpen && <RulesSheet onClose={closeRules} />}
+    </>
+  );
+};
 
 export default App;
