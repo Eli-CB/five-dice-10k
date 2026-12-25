@@ -14,6 +14,7 @@ export const Setup = ({
   onStart,
   onRules,
   onSettings,
+  onBack,
 }) => {
   // Starts out as the last table did.
   const [last] = useState(loadSeats);
@@ -46,6 +47,9 @@ export const Setup = ({
     <>
       <form className={count > 1 ? "setup compact" : "setup"} onSubmit={start}>
         <header>
+          <button type="button" className="tab" onClick={onBack}>
+            Back
+          </button>
           <button type="button" className="tab" onClick={onSettings}>
             Settings
           </button>

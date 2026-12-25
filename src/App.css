@@ -1035,7 +1035,8 @@ footer {
     padding: 10px 10px 0;
   }
 
-  .setup .label h1 {
+  .setup .label h1,
+  .home .label h1 {
     margin-top: 6px;
     border-top: 3px solid var(--ink);
     font-size: clamp(24px, 4.2vw, 36px);

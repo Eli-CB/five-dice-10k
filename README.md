@@ -1,8 +1,13 @@
 # Five Dice 10,000 
 [Demo Link](https://five-dice-10k.vercel.app/ "Five Dice 10,000 Demo")
 
-A game with similar rules to [Farkle](https://en.wikipedia.org/wiki/Farkle "Farkle Wikipedia")
- or [Dice 10,000](https://en.wikipedia.org/wiki/Dice_10000 "Dice 10,000 Wikipedia"), only played with 5 dice and a steal roll rule. Play solo, or with up to 4 players: each opponent can be one of eight bots or a person sharing the same phone. The game in progress and your best solo result are saved in the browser. A more detailed rules list can be found under *Rules and Scoring* below.
+A push-your-luck dice game in a matchbox. There are two ways to play:
+
+- **A run** is a roguelike: carry five dice through three acts, fight your way past 21 creatures and eight rival dice, stick labels on your box that bend the rules, and try to put out Queen Six and her 10,000 health.
+- **The classic game** has similar rules to [Farkle](https://en.wikipedia.org/wiki/Farkle "Farkle Wikipedia")
+ or [Dice 10,000](https://en.wikipedia.org/wiki/Dice_10000 "Dice 10,000 Wikipedia"), only played with 5 dice and a steal roll rule. Play solo, or with up to 4 players: each opponent can be one of eight bots or a person sharing the same phone.
+
+The run and the game in progress and all your records are saved in the browser.
 
 ## Running the Application
 
@@ -16,7 +21,44 @@ In order to run the application locally, please follow the following instruction
 
 Run the tests with `npm test`.
 
-# Rules and Scoring
+# A Run
+### Fighting:
+Roll your dice and keep at least one that scores. Then bank, or roll the dice you have left.
+
+- Banking hits the enemy for **Points × Heat**. Points come from the usual combinations (see *Scoring* below), Heat starts at 1 and goes up by 0.5 every time you roll on. Four or five of a kind, a full house and dice in a row add more Heat.
+- Every die you didn't roll again **blocks 2 damage**, so stopping early is safer.
+- A roll with nothing to keep is a **bust**: no hit and no block.
+- The enemy always shows its next move, and most have a rule of their own.
+- Finish an enemy with **exactly** the health it has left for extra coins.
+
+### Getting Stronger:
+| | |
+| --- | --- |
+| **Ink and carving** | Change single faces of your dice: Gold pays coins, Ember adds Heat, Iron blocks, Wild counts as any number, and so on |
+| **Dice** | Swap one of yours for a special one, such as the Odd die (1-1-3-3-5-5) |
+| **Levels** | Make a combination worth more for the rest of the run |
+| **Labels** | Up to five, each with a rule that always works. There are 53 |
+| **Matches** | Up to three, used once each |
+
+You choose your way along a map with fights, tough fights (the bots and their friends, who guard labels), shops, fireplaces, label boxes and odd events, and a boss at the end of each act. After Queen Six you can keep going against tougher enemies for as long as you last.
+
+There are five boxes to start with, four of which have to be unlocked, and eight strengths of wind that make a run harder. The daily run gives everybody the same dice, map and box.
+
+On a keyboard: 1 to 5 pick dice, B banks, and R or space rolls.
+
+### How It Is Built:
+Everything is in `src/run`. The rules are plain functions without React, and all chance comes from a seed stored in the run, so a run can be replayed exactly.
+
+| File | What is in it |
+| --- | --- |
+| `run.js` | The reducer for a whole run |
+| `fight.js`, `scoring.js` | Turns, and what dice are worth |
+| `labels.js`, `matches.js`, `dice.js`, `enemies.js`, `events.js`, `boxes.js` | The contents. Add to these to add to the game; pictures are in `view/LabelArt.js` and `view/EnemyArt.js` |
+| `map.js`, `offers.js`, `records.js` | Maps, shops and rewards, and what is saved |
+| `autoplay.testutil.js` | A player for tests and for tuning. It wins roughly 25% to 40% of runs without wind, depending on the box |
+| `view/` | The screens. Each step of a fight is written down as a "beat", which `usePlayback.js` plays back one after the other |
+
+# The Classic Game
 ### A Turn:
 Roll all five dice, then set aside at least one scoring die or set. Now either bank your points to end the turn, or roll the dice you have left to add more. If all five dice have scored, you may roll all five again.
 

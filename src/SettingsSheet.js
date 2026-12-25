@@ -72,7 +72,7 @@ const CarefulButton = ({ label, sure, disabled, onConfirm }) => {
   );
 };
 
-const Records = ({ onClear }) => {
+const Records = ({ runs, onClear }) => {
   const [records, setRecords] = useState(() => ({
     beaten: loadBeaten().length,
     best: loadBestScores(),
@@ -81,15 +81,21 @@ const Records = ({ onClear }) => {
   return (
     <section>
       <h2 id={sectionId("Records")}>Records</h2>
+      {runs.runs > 0 && (
+        <p>
+          {runs.runs} {runs.runs === 1 ? "run" : "runs"} finished, {runs.wins}{" "}
+          won. Hardest hit: {runs.best.toLocaleString("en-US")}.
+        </p>
+      )}
       <p>
-        {records.beaten} of {ROSTER.length} bots beaten.{" "}
+        Classic game: {records.beaten} of {ROSTER.length} bots beaten.{" "}
         {best.length === 0
           ? "No solo game finished yet."
           : `Best solo games: ${best
               .map(([, { label, turns }]) => `${turns} turns (${label})`)
               .join("; ")}.`}
       </p>
-      {(records.beaten > 0 || best.length > 0) && (
+      {(records.beaten > 0 || best.length > 0 || runs.runs > 0) && (
         <CarefulButton
           label="Clear records"
           sure="Tap again to clear them for good"
@@ -106,6 +112,7 @@ const Records = ({ onClear }) => {
 
 export const SettingsSheet = ({
   settings,
+  runRecords,
   onChange,
   onClearRecords,
   onClose,
@@ -174,7 +181,7 @@ export const SettingsSheet = ({
         </section>
       ))}
 
-      <Records onClear={onClearRecords} />
+      <Records runs={runRecords} onClear={onClearRecords} />
 
       <CarefulButton
         label={

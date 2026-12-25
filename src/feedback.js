@@ -83,6 +83,9 @@ const rattle = (out) =>
     knock(out, at, 1300 + ((i * 370) % 900)),
   );
 
+// Each sound gets the output and, for sounds that climb, a step from 0 up.
+const climb = (from, step) => from * 2 ** (Math.min(step, 24) / 12);
+
 const SOUNDS = {
   roll: rattle,
   pick: (out) => tone(out, { from: 520, to: 700, length: 0.07, gain: 0.5 }),
@@ -98,21 +101,72 @@ const SOUNDS = {
     [523, 659, 784, 1047].forEach((from, i) =>
       tone(out, { from, at: i * 0.13, length: i === 3 ? 0.7 : 0.2, gain: 0.7 }),
     ),
+
+  // Runs
+  chip: (out, step) =>
+    tone(out, { from: climb(440, step), length: 0.12, gain: 0.55 }),
+  label: (out, step) => {
+    tone(out, { from: climb(554, step), length: 0.1, gain: 0.45 });
+    tone(out, { from: climb(831, step), at: 0.05, length: 0.14, gain: 0.35 });
+  },
+  heat: (out, step) =>
+    tone(out, {
+      from: climb(200, step),
+      to: climb(400, step),
+      length: 0.16,
+      type: "sawtooth",
+      gain: 0.22,
+    }),
+  guard: (out) => {
+    knock(out, 0, 700);
+    tone(out, { from: 330, length: 0.12, type: "square", gain: 0.15 });
+  },
+  slam: (out) => {
+    knock(out, 0, 320);
+    knock(out, 0.02, 180);
+    tone(out, { from: 170, to: 45, length: 0.35, gain: 1 });
+  },
+  hurt: (out) => {
+    knock(out, 0, 420);
+    tone(out, { from: 210, to: 90, length: 0.25, type: "square", gain: 0.25 });
+  },
+  sizzle: (out) =>
+    [0, 0.03, 0.07, 0.1, 0.15, 0.2].forEach((at, i) =>
+      knock(out, at, 2600 + i * 300),
+    ),
+  coin: (out) => {
+    tone(out, { from: 988, length: 0.08, gain: 0.4 });
+    tone(out, { from: 1319, at: 0.07, length: 0.25, gain: 0.4 });
+  },
+  heal: (out) =>
+    tone(out, { from: 392, to: 784, length: 0.3, type: "sine", gain: 0.6 }),
+  growl: (out) =>
+    tone(out, { from: 120, to: 160, length: 0.3, type: "sawtooth", gain: 0.2 }),
+  strike: (out) => {
+    [0, 0.02, 0.04, 0.06, 0.08, 0.1].forEach((at) => knock(out, at, 3200));
+    tone(out, { from: 300, to: 900, at: 0.1, length: 0.25, gain: 0.35 });
+  },
+  lose: (out) =>
+    [392, 330, 262, 196].forEach((from, i) =>
+      tone(out, { from, at: i * 0.2, length: i === 3 ? 0.9 : 0.25, gain: 0.6 }),
+    ),
 };
 
-export function playSound(name, level) {
+export function playSound(name, level, step = 0) {
   if (!VOLUME[level]) return;
   unlock();
   if (!audio) return;
   const out = audio.createGain();
   out.gain.value = VOLUME[level];
   out.connect(audio.destination);
-  SOUNDS[name](out);
+  SOUNDS[name](out, step);
 }
 
-export function useFeedback(state, { sound, vibrate }) {
-  const before = useRef(state);
+export const buzz = (pattern) => {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+};
 
+export function useSoundUnlock() {
   useEffect(() => {
     window.addEventListener("pointerup", unlock);
     window.addEventListener("keydown", unlock);
@@ -121,15 +175,18 @@ export function useFeedback(state, { sound, vibrate }) {
       window.removeEventListener("keydown", unlock);
     };
   }, []);
+}
+
+export function useFeedback(state, { sound, vibrate }) {
+  const before = useRef(state);
+  useSoundUnlock();
 
   useEffect(() => {
     const event = eventBetween(before.current, state);
     before.current = state;
     if (!event) return;
     playSound(event, sound);
-    if (vibrate && BUZZ[event] && navigator.vibrate) {
-      navigator.vibrate(BUZZ[event]);
-    }
+    if (vibrate && BUZZ[event]) buzz(BUZZ[event]);
   }, [state, sound, vibrate]);
 }
 

@@ -12,7 +12,7 @@ const choice = (...options) => ({
 export const GROUPS = [
   {
     title: "House rules",
-    note: "These apply from the next game you start.",
+    note: "For the classic game, from the next one you start.",
     settings: [
       {
         key: "target",
@@ -58,6 +58,17 @@ export const GROUPS = [
         ),
       },
       {
+        key: "runSpeed",
+        label: "Scoring speed",
+        hint: "How fast points are counted up in a run.",
+        value: "normal",
+        ...choice(
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+          ["instant", "Instant"],
+        ),
+      },
+      {
         key: "chat",
         label: "Bot chatter",
         hint: "Bots say what's on their mind.",
@@ -67,7 +78,7 @@ export const GROUPS = [
       {
         key: "bustOdds",
         label: "Show bust chance",
-        hint: "How likely the next roll is to score nothing.",
+        hint: "How likely the next roll is to score nothing. Runs always show it.",
         value: false,
         ...onOff,
       },

@@ -84,6 +84,11 @@ body,
   height: 100%;
 }
 
+/* Dice tumbling in may stick out for a moment. */
+#root {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: var(--label);

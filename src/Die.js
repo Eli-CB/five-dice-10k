@@ -2,7 +2,7 @@ import React from "react";
 import { useSettings } from "./settings";
 
 // Pip positions on a 3x3 grid, by face.
-const PIPS = {
+export const PIPS = {
   1: [[1, 1]],
   2: [
     [0, 0],
